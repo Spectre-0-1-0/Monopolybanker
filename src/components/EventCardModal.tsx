@@ -1,15 +1,13 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useGameStore } from '../store/gameStore';
 import { propertiesMap, formatMoney } from '../data/boardData';
 import { getNeighbourNumbers } from '../utils/rules';
+import { sound } from '../utils/audio';
+import { haptics } from '../utils/haptics';
 import type { EventCard } from '../types/game';
-import {
-  X,
-  AlertCircle,
-  RotateCw,
-  CheckCircle2,
-  Navigation,
-} from 'lucide-react';
+import { AlertCircle, RotateCw, X } from 'lucide-react';
+import { Key } from './ui/Key';
+import { LcdPanel } from './ui/LcdPanel';
 
 interface EventCardModalProps {
   isOpen: boolean;
@@ -33,20 +31,29 @@ export const EventCardModal: React.FC<EventCardModalProps> = ({
   const [swapPropNum1, setSwapPropNum1] = useState<number | null>(null);
   const [swapPropNum2, setSwapPropNum2] = useState<number | null>(null);
 
+  // Reset selections and play flip chime whenever card opens
+  useEffect(() => {
+    if (isOpen && card) {
+      setTargetPropNum(null);
+      setTargetPlayerId(null);
+      setSwapPropNum1(null);
+      setSwapPropNum2(null);
+      sound.eventCard(card.iconGroup !== 'down');
+      haptics.pulse();
+    }
+  }, [isOpen, card]);
+
   const drawingPlayer = players.find((p) => p.id === drawingPlayerId);
 
-  // Drawing player's owned properties
   const myOwnedProps = useMemo(() => {
     if (!drawingPlayerId) return [];
     return properties.filter((p) => p.ownerId === drawingPlayerId);
   }, [properties, drawingPlayerId]);
 
-  // All owned properties on the board
   const allOwnedProps = useMemo(() => {
     return properties.filter((p) => p.ownerId !== null);
   }, [properties]);
 
-  // Target player's owned properties for swap
   const targetPlayerOwnedProps = useMemo(() => {
     if (!targetPlayerId) return [];
     return properties.filter((p) => p.ownerId === targetPlayerId);
@@ -56,29 +63,28 @@ export const EventCardModal: React.FC<EventCardModalProps> = ({
 
   const effect = card.effect;
 
-  // Determine if card can be applied or is "Nothing happens"
   let canApply = true;
   let nothingHappensReason = '';
 
   if (effect.type === 'rentLevelChange' && effect.choose === 'ownProperty' && myOwnedProps.length === 0) {
     canApply = false;
-    nothingHappensReason = 'You do not own any properties on the board.';
+    nothingHappensReason = `${drawingPlayer.name} owns no properties on the board.`;
   } else if (effect.type === 'rentLevelChange' && effect.choose === 'anyProperty' && allOwnedProps.length === 0) {
     canApply = false;
     nothingHappensReason = 'No properties are currently owned by any player.';
   } else if (effect.type === 'rentLevelSelfAndNeighbours' && myOwnedProps.length === 0) {
     canApply = false;
-    nothingHappensReason = 'You do not own any properties to centre the effect on.';
+    nothingHappensReason = `${drawingPlayer.name} owns no properties to centre the effect on.`;
   } else if (effect.type === 'setRentLevel' && effect.choose === 'ownProperty' && myOwnedProps.length === 0) {
     canApply = false;
-    nothingHappensReason = 'You do not own any properties on the board.';
+    nothingHappensReason = `${drawingPlayer.name} owns no properties on the board.`;
   } else if (effect.type === 'setRentLevel' && effect.choose === 'anyProperty' && allOwnedProps.length === 0) {
     canApply = false;
     nothingHappensReason = 'No properties are currently owned by any player.';
   } else if (effect.type === 'swapProperties') {
     if (myOwnedProps.length === 0) {
       canApply = false;
-      nothingHappensReason = `${drawingPlayer.name} does not own any properties to swap.`;
+      nothingHappensReason = `${drawingPlayer.name} owns no properties to swap.`;
     } else {
       const otherOwners = players.filter(
         (p) => p.id !== drawingPlayer.id && properties.some((pr) => pr.ownerId === p.id)
@@ -90,10 +96,9 @@ export const EventCardModal: React.FC<EventCardModalProps> = ({
     }
   }
 
-  // Check if all needed inputs are filled
   let isReadyToSubmit = false;
   if (!canApply) {
-    isReadyToSubmit = true; // can dismiss as "Nothing happens"
+    isReadyToSubmit = true;
   } else {
     switch (effect.type) {
       case 'rentLevelChange':
@@ -144,70 +149,64 @@ export const EventCardModal: React.FC<EventCardModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/90 backdrop-blur-md animate-fadeIn">
-      <div className="w-full max-w-sm sm:max-w-md bg-slate-900 border border-yellow-500/50 rounded-2xl shadow-2xl relative text-slate-100 flex flex-col max-h-[95vh] overflow-hidden">
-        {/* Card Header Plate */}
-        <div className="p-4 bg-gradient-to-b from-amber-950/70 via-slate-900 to-slate-950 border-b border-yellow-500/40 relative">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 bg-black/85 backdrop-blur-sm animate-fadeIn">
+      <div className="w-full max-w-[396px] bg-housing border border-housing-edge rounded-[24px] p-4 shadow-[inset_0_2px_0_#2E343B,0_20px_50px_rgba(0,0,0,0.75)] text-ink flex flex-col max-h-[92vh] animate-scaleUp">
+        {/* Top Row: Drawing Player + Close */}
+        <div className="flex items-center justify-between mb-2.5">
+          <div className="flex items-center gap-2">
+            <span
+              className="w-3 h-3 rounded-full"
+              style={{ backgroundColor: drawingPlayer.colour }}
+            />
+            <span className="font-display text-xs font-bold tracking-wider text-text-muted">
+              DRAWN BY {drawingPlayer.name}
+            </span>
+          </div>
           <button
+            type="button"
             onClick={onClose}
-            className="absolute right-3 top-3 p-1.5 rounded-full bg-black/50 text-white hover:bg-black/70 transition-colors"
+            className="p-1.5 rounded-lg bg-housing-raised border border-housing-edge text-text-muted hover:text-ink"
             aria-label="Close"
           >
             <X className="w-4 h-4" />
           </button>
+        </div>
 
-          <div className="flex items-center gap-2 mb-2">
-            <div
-              className="w-3 h-3 rounded-full flex-shrink-0"
-              style={{ backgroundColor: drawingPlayer.colour }}
-            />
-            <span className="text-xs font-mono font-bold text-slate-300">
-              Drawn by {drawingPlayer.name}
-            </span>
-          </div>
-
-          {/* 3D Gold Title Plate */}
-          <div className="inline-block py-1 px-3.5 rounded-lg bg-gradient-to-r from-amber-400 via-yellow-200 to-amber-500 text-slate-950 font-black font-display text-sm uppercase tracking-wider shadow-lg border border-yellow-200/50">
+        {/* Full-screen style Card Plate */}
+        <div className="p-3.5 rounded-[16px] bg-gold-bg border-2 border-gold mb-3 space-y-2">
+          <div className="inline-block py-1 px-3 rounded-md bg-gold text-teal-ink font-display font-bold text-sm tracking-wider">
             {card.title}
           </div>
-
-          <p className="text-xs text-amber-100/90 mt-2.5 leading-relaxed font-sans">
+          <p className="font-sans text-xs text-gold-text leading-relaxed">
             {card.text}
           </p>
         </div>
 
-        {/* Scrollable Requirement Form Body */}
-        <div className="p-4 overflow-y-auto space-y-4 flex-1 text-xs">
+        {/* Scrollable Selection Area */}
+        <div className="overflow-y-auto flex-1 space-y-3 pr-0.5 text-xs">
           {!canApply ? (
-            /* Nothing Happens Screen */
-            <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 text-center space-y-2 animate-fadeIn">
-              <div className="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center mx-auto text-slate-400">
-                <AlertCircle className="w-5 h-5" />
+            <div className="p-4 rounded-[14px] bg-housing-raised border border-housing-edge text-center space-y-2">
+              <AlertCircle className="w-6 h-6 text-gold mx-auto" />
+              <div className="font-display font-bold text-sm text-ink">
+                NOTHING HAPPENS
               </div>
-              <div className="font-display font-bold text-base text-slate-200 uppercase">
-                Nothing Happens
-              </div>
-              <p className="text-xs text-slate-400">{nothingHappensReason}</p>
+              <p className="font-sans text-xs text-text-muted">
+                {nothingHappensReason}
+              </p>
             </div>
           ) : (
             <>
-              {/* 1. Property Picker for Rent Level Changes */}
               {(effect.type === 'rentLevelChange' ||
                 effect.type === 'rentLevelSelfAndNeighbours' ||
                 effect.type === 'setRentLevel') && (
                 <div className="space-y-2">
-                  <div className="font-bold text-slate-300 uppercase tracking-wide flex items-center justify-between">
-                    <span>
-                      {effect.choose === 'ownProperty'
-                        ? 'Select Your Property:'
-                        : 'Select Any Owned Property:'}
-                    </span>
-                    <span className="text-[10px] text-amber-400 font-mono">
-                      {targetPropNum ? `#${targetPropNum} selected` : 'Required'}
-                    </span>
+                  <div className="font-display text-[11px] font-bold text-text-muted tracking-wider">
+                    {effect.choose === 'ownProperty'
+                      ? `PICK ${drawingPlayer.name}'S PROPERTY`
+                      : 'PICK ANY OWNED PROPERTY'}
                   </div>
 
-                  <div className="grid grid-cols-2 gap-1.5 max-h-48 overflow-y-auto pr-0.5">
+                  <div className="grid grid-cols-2 gap-1.5 max-h-48 overflow-y-auto">
                     {(effect.choose === 'ownProperty' ? myOwnedProps : allOwnedProps).map((p) => {
                       const data = propertiesMap.get(p.number);
                       const isSelected = targetPropNum === p.number;
@@ -217,22 +216,24 @@ export const EventCardModal: React.FC<EventCardModalProps> = ({
                         <button
                           key={p.number}
                           type="button"
-                          onClick={() => setTargetPropNum(p.number)}
-                          className={`p-2 rounded-xl border text-left transition-all touch-target flex flex-col justify-between ${
+                          onClick={() => {
+                            sound.keyClick();
+                            haptics.keyClick();
+                            setTargetPropNum(p.number);
+                          }}
+                          className={`p-2.5 rounded-[12px] border text-left transition-all ${
                             isSelected
-                              ? 'bg-amber-950/70 border-yellow-500 shadow-md ring-1 ring-yellow-400'
-                              : 'bg-slate-950 border-slate-800 hover:border-slate-700'
+                              ? 'bg-gold-bg border-gold text-gold-text'
+                              : 'bg-housing-raised border-housing-edge text-ink hover:border-teal-light'
                           }`}
                         >
-                          <div className="font-bold text-xs text-slate-100 truncate">
-                            {data?.name}
+                          <div className="font-sans font-semibold text-xs truncate">
+                            #{p.number} {data?.name}
                           </div>
-                          <div className="flex items-center justify-between text-[10px] text-slate-400 mt-1">
-                            <span>Lvl {p.rentLevel}</span>
+                          <div className="flex items-center justify-between text-[10px] text-text-muted mt-1">
+                            <span className="font-lcd text-base leading-none">LVL {p.rentLevel}</span>
                             {owner && effect.choose === 'anyProperty' && (
-                              <span className="truncate max-w-[50px] font-mono text-[9px] text-slate-300">
-                                {owner.name}
-                              </span>
+                              <span className="truncate max-w-[60px]">{owner.name}</span>
                             )}
                           </div>
                         </button>
@@ -240,10 +241,11 @@ export const EventCardModal: React.FC<EventCardModalProps> = ({
                     })}
                   </div>
 
-                  {/* Show impacted neighbours preview if applicable */}
                   {effect.type === 'rentLevelSelfAndNeighbours' && targetPropNum && (
-                    <div className="p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-[11px] text-slate-300 space-y-1 animate-fadeIn">
-                      <span className="font-semibold text-amber-300">Neighbours Impacted:</span>
+                    <div className="p-2.5 rounded-[12px] bg-housing-raised border border-housing-edge text-[11px] text-text-muted space-y-1">
+                      <div className="font-display font-bold text-[10px] text-gold">
+                        NEIGHBOURS IMPACTED
+                      </div>
                       {(() => {
                         const [prevNum, nextNum] = getNeighbourNumbers(targetPropNum);
                         const prevProp = properties.find((pr) => pr.number === prevNum);
@@ -252,12 +254,12 @@ export const EventCardModal: React.FC<EventCardModalProps> = ({
                         const nextData = propertiesMap.get(nextNum);
 
                         return (
-                          <div className="flex items-center justify-between font-mono text-[10px]">
+                          <div className="flex flex-col gap-0.5 font-sans">
                             <span>
-                              #{prevNum} {prevData?.name} ({prevProp?.ownerId ? 'Owned' : 'Unowned/Skipped'})
+                              #{prevNum} {prevData?.name}: {prevProp?.ownerId ? 'Owned (-1)' : 'Unowned (skipped)'}
                             </span>
                             <span>
-                              #{nextNum} {nextData?.name} ({nextProp?.ownerId ? 'Owned' : 'Unowned/Skipped'})
+                              #{nextNum} {nextData?.name}: {nextProp?.ownerId ? 'Owned (-1)' : 'Unowned (skipped)'}
                             </span>
                           </div>
                         );
@@ -267,36 +269,40 @@ export const EventCardModal: React.FC<EventCardModalProps> = ({
                 </div>
               )}
 
-              {/* 2. Target Player Picker for bothCollect or sendOtherToJail */}
               {(effect.type === 'bothCollect' || effect.type === 'sendOtherToJail') && (
                 <div className="space-y-2">
-                  <div className="font-bold text-slate-300 uppercase tracking-wide">
-                    {effect.type === 'bothCollect' ? 'Select Partner Player:' : 'Select Player to Send to Jail:'}
+                  <div className="font-display text-[11px] font-bold text-text-muted tracking-wider">
+                    {effect.type === 'bothCollect'
+                      ? 'PICK PARTNER PLAYER'
+                      : 'PICK PLAYER TO SEND TO JAIL'}
                   </div>
-
                   <div className="grid grid-cols-2 gap-2">
                     {players
-                      .filter((p) => p.id !== drawingPlayer.id)
+                      .filter((p) => p.id !== drawingPlayer.id && !p.bankrupt)
                       .map((p) => {
                         const isSelected = targetPlayerId === p.id;
                         return (
                           <button
                             key={p.id}
                             type="button"
-                            onClick={() => setTargetPlayerId(p.id)}
-                            className={`p-3 rounded-xl border text-left transition-all touch-target flex items-center gap-2 ${
+                            onClick={() => {
+                              sound.keyClick();
+                              haptics.keyClick();
+                              setTargetPlayerId(p.id);
+                            }}
+                            className={`p-3 rounded-[12px] border text-left flex items-center gap-2 transition-all ${
                               isSelected
-                                ? 'bg-amber-950/70 border-yellow-500 shadow-md ring-1 ring-yellow-400'
-                                : 'bg-slate-950 border-slate-800 hover:border-slate-700'
+                                ? 'bg-gold-bg border-gold text-gold-text'
+                                : 'bg-housing-raised border-housing-edge text-ink hover:border-teal-light'
                             }`}
                           >
-                            <div
-                              className="w-3.5 h-3.5 rounded-full flex-shrink-0"
+                            <span
+                              className="w-3 h-3 rounded-full flex-shrink-0"
                               style={{ backgroundColor: p.colour }}
                             />
-                            <div className="font-bold text-xs text-slate-100 truncate">
+                            <span className="font-sans font-semibold text-xs truncate">
                               {p.name}
-                            </div>
+                            </span>
                           </button>
                         );
                       })}
@@ -304,46 +310,46 @@ export const EventCardModal: React.FC<EventCardModalProps> = ({
                 </div>
               )}
 
-              {/* 3. Swap Properties Inputs */}
               {effect.type === 'swapProperties' && (
-                <div className="space-y-3">
-                  <div className="p-2.5 rounded-xl bg-amber-950/40 border border-amber-500/30 text-[11px] text-amber-200 flex items-center gap-2">
-                    <RotateCw className="w-4 h-4 text-amber-400 flex-shrink-0 animate-spin" style={{ animationDuration: '6s' }} />
-                    <span>Swap property ownership; rent levels remain intact!</span>
+                <div className="space-y-2.5">
+                  <div className="p-2.5 rounded-[12px] bg-housing-raised border border-housing-edge text-[11px] text-text-muted flex items-center gap-2">
+                    <RotateCw className="w-4 h-4 text-teal-light flex-shrink-0" />
+                    <span>Swap ownership; rent levels stay as-is.</span>
                   </div>
 
-                  {/* Pick drawing player's property */}
                   <div>
-                    <div className="text-[11px] font-bold text-slate-300 uppercase mb-1">
-                      1. Pick {drawingPlayer.name}'s Property:
+                    <div className="font-display text-[10px] font-bold text-text-muted mb-1">
+                      1. {drawingPlayer.name}'S PROPERTY
                     </div>
                     <div className="grid grid-cols-2 gap-1.5">
                       {myOwnedProps.map((p) => {
                         const data = propertiesMap.get(p.number);
-                        const isSelected = swapPropNum1 === p.number;
                         return (
                           <button
                             key={p.number}
                             type="button"
-                            onClick={() => setSwapPropNum1(p.number)}
-                            className={`p-2 rounded-xl border text-left transition-all touch-target ${
-                              isSelected
-                                ? 'bg-amber-950/70 border-yellow-500 ring-1 ring-yellow-400'
-                                : 'bg-slate-950 border-slate-800'
+                            onClick={() => {
+                              sound.keyClick();
+                              haptics.keyClick();
+                              setSwapPropNum1(p.number);
+                            }}
+                            className={`p-2 rounded-[10px] border text-left ${
+                              swapPropNum1 === p.number
+                                ? 'bg-gold-bg border-gold text-gold-text'
+                                : 'bg-housing-raised border-housing-edge text-ink'
                             }`}
                           >
-                            <div className="font-bold text-xs text-slate-100 truncate">{data?.name}</div>
-                            <div className="text-[10px] text-slate-400">Level {p.rentLevel}</div>
+                            <div className="font-semibold truncate">{data?.name}</div>
+                            <div className="font-lcd text-sm text-text-muted">LVL {p.rentLevel}</div>
                           </button>
                         );
                       })}
                     </div>
                   </div>
 
-                  {/* Pick other player */}
                   <div>
-                    <div className="text-[11px] font-bold text-slate-300 uppercase mb-1">
-                      2. Pick Other Player:
+                    <div className="font-display text-[10px] font-bold text-text-muted mb-1">
+                      2. OTHER PLAYER
                     </div>
                     <div className="grid grid-cols-2 gap-1.5">
                       {players
@@ -353,45 +359,49 @@ export const EventCardModal: React.FC<EventCardModalProps> = ({
                             key={p.id}
                             type="button"
                             onClick={() => {
+                              sound.keyClick();
+                              haptics.keyClick();
                               setTargetPlayerId(p.id);
                               setSwapPropNum2(null);
                             }}
-                            className={`p-2 rounded-xl border text-left flex items-center gap-2 ${
+                            className={`p-2 rounded-[10px] border text-left flex items-center gap-2 ${
                               targetPlayerId === p.id
-                                ? 'bg-amber-950/70 border-yellow-500 ring-1 ring-yellow-400'
-                                : 'bg-slate-950 border-slate-800'
+                                ? 'bg-gold-bg border-gold text-gold-text'
+                                : 'bg-housing-raised border-housing-edge text-ink'
                             }`}
                           >
-                            <div className="w-3 h-3 rounded-full" style={{ backgroundColor: p.colour }} />
-                            <span className="font-bold text-xs text-slate-200">{p.name}</span>
+                            <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: p.colour }} />
+                            <span className="font-semibold truncate">{p.name}</span>
                           </button>
                         ))}
                     </div>
                   </div>
 
-                  {/* Pick other player's property */}
                   {targetPlayerId && (
                     <div>
-                      <div className="text-[11px] font-bold text-slate-300 uppercase mb-1">
-                        3. Pick Target Property to Receive:
+                      <div className="font-display text-[10px] font-bold text-text-muted mb-1">
+                        3. PROPERTY TO RECEIVE
                       </div>
                       <div className="grid grid-cols-2 gap-1.5">
                         {targetPlayerOwnedProps.map((p) => {
                           const data = propertiesMap.get(p.number);
-                          const isSelected = swapPropNum2 === p.number;
                           return (
                             <button
                               key={p.number}
                               type="button"
-                              onClick={() => setSwapPropNum2(p.number)}
-                              className={`p-2 rounded-xl border text-left ${
-                                isSelected
-                                  ? 'bg-amber-950/70 border-yellow-500 ring-1 ring-yellow-400'
-                                  : 'bg-slate-950 border-slate-800'
+                              onClick={() => {
+                                sound.keyClick();
+                                haptics.keyClick();
+                                setSwapPropNum2(p.number);
+                              }}
+                              className={`p-2 rounded-[10px] border text-left ${
+                                swapPropNum2 === p.number
+                                  ? 'bg-gold-bg border-gold text-gold-text'
+                                  : 'bg-housing-raised border-housing-edge text-ink'
                               }`}
                             >
-                              <div className="font-bold text-xs text-slate-100 truncate">{data?.name}</div>
-                              <div className="text-[10px] text-slate-400">Level {p.rentLevel}</div>
+                              <div className="font-semibold truncate">{data?.name}</div>
+                              <div className="font-lcd text-sm text-text-muted">LVL {p.rentLevel}</div>
                             </button>
                           );
                         })}
@@ -401,86 +411,55 @@ export const EventCardModal: React.FC<EventCardModalProps> = ({
                 </div>
               )}
 
-              {/* 4. Pay Bank Per Property (Highway Tax) */}
               {effect.type === 'payBankPerProperty' && (
-                <div className="p-3.5 rounded-xl bg-slate-950 border border-slate-800 text-center space-y-2">
-                  <div className="text-xs text-slate-400">Highway Tax Calculation:</div>
-                  <div className="font-lcd text-3xl font-bold text-yellow-400">
-                    {formatMoney(effect.amount * myOwnedProps.length)}
-                  </div>
-                  <div className="text-[11px] text-slate-300 font-mono">
-                    {myOwnedProps.length} properties owned × {formatMoney(effect.amount)}
-                  </div>
-                </div>
+                <LcdPanel
+                  compact
+                  topLine={`${drawingPlayer.name} · ${myOwnedProps.length} PROPERTIES`}
+                  mainValue={formatMoney(effect.amount * myOwnedProps.length)}
+                  statusLine={`HIGHWAY TAX (${formatMoney(effect.amount)} EACH)`}
+                />
               )}
 
-              {/* 5. Rain and Storm */}
               {effect.type === 'rentCapLevel1' && (
-                <div className="p-3.5 rounded-xl bg-gradient-to-r from-amber-950/40 to-slate-950 border border-amber-500/40 text-center space-y-1.5">
-                  <div className="text-sm font-bold text-amber-300 uppercase tracking-wide">
-                    Rain and Storm Approaching
-                  </div>
-                  <div className="text-xs text-slate-300">
-                    The next <strong>{effect.payments} rent payments</strong> across the whole board will be capped at Level 1 rent!
-                  </div>
-                </div>
+                <LcdPanel
+                  compact
+                  topLine="RAIN AND STORM"
+                  mainValue={`${effect.payments} RENTS AT LVL 1`}
+                  statusLine="LEVELS STILL RISE NORMALLY"
+                />
               )}
 
-              {/* 6. Traffic Jam (All to Free Parking) */}
               {effect.type === 'allToFreeParking' && (
-                <div className="p-3.5 rounded-xl bg-slate-950 border border-slate-800 text-center space-y-1.5">
-                  <div className="text-sm font-bold text-slate-100 uppercase tracking-wide">
-                    Traffic Jam!
-                  </div>
-                  <div className="text-xs text-slate-300">
-                    "Everyone not in jail, move your token to Free Parking. Don't collect GO."
-                  </div>
+                <div className="p-3 rounded-[14px] bg-housing-raised border border-housing-edge text-center font-sans text-xs text-ink">
+                  Everyone not in jail, move your token to Free Parking. Don&apos;t collect GO.
                 </div>
               )}
 
-              {/* 7. Move to any property */}
               {effect.type === 'moveToAnyProperty' && (
-                <div className="p-3.5 rounded-xl bg-slate-950 border border-teal-500/40 text-center space-y-2">
-                  <div className="text-xs text-slate-300">
-                    Move your physical token to any property on the board. No GO salary.
-                  </div>
-                  <div className="text-[11px] text-teal-300 font-mono">
-                    Unowned: Buy or Auction • Owned: Level +1 • Other's: Free
-                  </div>
+                <div className="p-3 rounded-[14px] bg-housing-raised border border-housing-edge text-center font-sans text-xs text-ink">
+                  Move token to any property (no GO salary), then tap it on the Property screen.
                 </div>
               )}
             </>
           )}
         </div>
 
-        {/* Action Button Footer */}
-        <div className="p-3 bg-slate-950 border-t border-slate-800">
-          <button
-            type="button"
+        {/* Bottom Keys */}
+        <div className="grid grid-cols-3 gap-2 pt-3">
+          <Key variant="dark" label="CANCEL" onClick={onClose} />
+          <Key
+            variant={canApply ? 'event' : 'standard'}
             disabled={!isReadyToSubmit}
-            onClick={handleApply}
-            className={`w-full py-3.5 px-4 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg transition-all touch-target active:scale-[0.98] ${
+            label={
               !canApply
-                ? 'bg-slate-800 hover:bg-slate-750 text-slate-200'
-                : isReadyToSubmit
-                ? 'bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500 text-slate-950 font-black shadow-amber-500/30'
-                : 'bg-slate-800/40 text-slate-600 border border-slate-800 cursor-not-allowed'
-            }`}
-          >
-            {!canApply ? (
-              <span>Dismiss (Nothing Happens)</span>
-            ) : effect.type === 'moveToAnyProperty' ? (
-              <>
-                <Navigation className="w-4 h-4" />
-                <span>Pick Destination Property</span>
-              </>
-            ) : (
-              <>
-                <CheckCircle2 className="w-4 h-4" />
-                <span>Apply Event Card</span>
-              </>
-            )}
-          </button>
+                ? 'NOTHING HAPPENS'
+                : effect.type === 'moveToAnyProperty'
+                ? 'PICK PROPERTY'
+                : 'APPLY CARD'
+            }
+            onClick={handleApply}
+            className="col-span-2"
+          />
         </div>
       </div>
     </div>

@@ -1,13 +1,11 @@
 import React, { useState } from 'react';
-import { Volume2, VolumeX, Smartphone, RotateCcw, X, Info, ShieldAlert } from 'lucide-react';
+import { Volume2, VolumeX, Smartphone, X, ShieldAlert, RotateCcw } from 'lucide-react';
 import { useGameStore } from '../store/gameStore';
 import { BankerToolsModal } from './BankerToolsModal';
-import {
-  STARTING_BALANCE,
-  CURRENCY_SYMBOL,
-  formatMoney,
-  boardData,
-} from '../data/boardData';
+import { STARTING_BALANCE, CURRENCY_SYMBOL, formatMoney, boardData } from '../data/boardData';
+import { Key } from './ui/Key';
+import { sound } from '../utils/audio';
+import { haptics } from '../utils/haptics';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -40,160 +38,159 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fadeIn">
-      <div className="w-full max-w-md bg-slate-900 border border-slate-700/80 rounded-2xl p-6 shadow-2xl relative text-slate-100 flex flex-col max-h-[90vh]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 bg-black/85 backdrop-blur-sm animate-fadeIn">
+      <div className="w-full max-w-[396px] bg-housing border border-housing-edge rounded-[24px] p-4 shadow-[inset_0_2px_0_#2E343B,0_20px_50px_rgba(0,0,0,0.8)] text-ink flex flex-col max-h-[90vh] gap-3">
         {/* Header */}
-        <div className="flex items-center justify-between pb-4 border-b border-slate-800">
+        <div className="flex items-center justify-between pb-2.5 border-b border-housing-edge">
           <div className="flex items-center gap-2">
-            <div className="w-3 h-3 rounded-full bg-monopoly-teal animate-pulse" />
-            <h2 className="text-xl font-bold tracking-wider font-display uppercase text-slate-100">
-              Settings & Unit
+            <span className="w-2.5 h-2.5 rounded-full bg-led" />
+            <h2 className="font-display text-sm font-bold tracking-wider">
+              SETTINGS & UNIT
             </h2>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="p-2 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition-colors touch-target flex items-center justify-center"
+            className="p-1.5 rounded-lg bg-housing-raised border border-housing-edge text-text-muted hover:text-ink"
             aria-label="Close settings"
           >
-            <X className="w-6 h-6" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Content */}
-        <div className="py-4 space-y-5 overflow-y-auto flex-1">
+        {/* Scrollable Content */}
+        <div className="space-y-2.5 overflow-y-auto flex-1 pr-0.5 text-xs">
           {/* Audio toggle */}
-          <div className="flex items-center justify-between bg-slate-800/60 p-4 rounded-xl border border-slate-700/50">
-            <div className="flex items-center gap-3">
-              <div className="p-2.5 rounded-lg bg-teal-500/10 text-monopoly-teal-light border border-teal-500/20">
-                {settings.sound ? (
-                  <Volume2 className="w-6 h-6" />
-                ) : (
-                  <VolumeX className="w-6 h-6 text-slate-500" />
-                )}
-              </div>
+          <div className="flex items-center justify-between bg-housing-raised p-3 rounded-[14px] border border-housing-edge">
+            <div className="flex items-center gap-2.5">
+              {settings.sound ? (
+                <Volume2 className="w-5 h-5 text-teal-light" />
+              ) : (
+                <VolumeX className="w-5 h-5 text-text-muted" />
+              )}
               <div>
-                <div className="font-semibold text-slate-200">Sound Effects</div>
-                <div className="text-xs text-slate-400">
-                  Web Audio synthesised beeps and chimes
+                <div className="font-sans font-semibold text-ink">Sound Effects</div>
+                <div className="font-sans text-[11px] text-text-muted">
+                  Retro Web Audio beeps
                 </div>
               </div>
             </div>
             <button
-              onClick={() => updateSettings({ sound: !settings.sound })}
-              className={`w-14 h-8 flex items-center rounded-full p-1 transition-colors duration-200 ease-in-out focus:outline-none ${
-                settings.sound ? 'bg-monopoly-teal' : 'bg-slate-700'
+              type="button"
+              onClick={() => {
+                haptics.keyClick();
+                updateSettings({ sound: !settings.sound });
+              }}
+              className={`w-12 h-7 flex items-center rounded-full p-1 transition-colors ${
+                settings.sound ? 'bg-teal' : 'bg-housing border border-housing-edge'
               }`}
+              aria-label="Toggle Sound"
             >
               <div
-                className={`bg-white w-6 h-6 rounded-full shadow-md transform transition-transform duration-200 ease-in-out ${
-                  settings.sound ? 'translate-x-6' : 'translate-x-0'
+                className={`bg-key-cream w-5 h-5 rounded-full transform transition-transform ${
+                  settings.sound ? 'translate-x-5' : 'translate-x-0'
                 }`}
               />
             </button>
           </div>
 
           {/* Haptics toggle */}
-          <div className="flex items-center justify-between bg-slate-800/60 p-4 rounded-xl border border-slate-700/50">
-            <div className="flex items-center gap-3">
-              <div className="p-2.5 rounded-lg bg-yellow-500/10 text-monopoly-gold border border-yellow-500/20">
-                <Smartphone
-                  className={`w-6 h-6 ${
-                    settings.haptics ? 'text-monopoly-gold' : 'text-slate-500'
-                  }`}
-                />
-              </div>
+          <div className="flex items-center justify-between bg-housing-raised p-3 rounded-[14px] border border-housing-edge">
+            <div className="flex items-center gap-2.5">
+              <Smartphone
+                className={`w-5 h-5 ${
+                  settings.haptics ? 'text-gold' : 'text-text-muted'
+                }`}
+              />
               <div>
-                <div className="font-semibold text-slate-200">Vibration / Haptics</div>
-                <div className="text-xs text-slate-400">
-                  Touch feedback for button presses & events
+                <div className="font-sans font-semibold text-ink">Haptics</div>
+                <div className="font-sans text-[11px] text-text-muted">
+                  10ms key press vibration
                 </div>
               </div>
             </div>
             <button
-              onClick={() => updateSettings({ haptics: !settings.haptics })}
-              className={`w-14 h-8 flex items-center rounded-full p-1 transition-colors duration-200 ease-in-out focus:outline-none ${
-                settings.haptics ? 'bg-monopoly-teal' : 'bg-slate-700'
+              type="button"
+              onClick={() => {
+                sound.keyClick();
+                updateSettings({ haptics: !settings.haptics });
+              }}
+              className={`w-12 h-7 flex items-center rounded-full p-1 transition-colors ${
+                settings.haptics ? 'bg-teal' : 'bg-housing border border-housing-edge'
               }`}
+              aria-label="Toggle Haptics"
             >
               <div
-                className={`bg-white w-6 h-6 rounded-full shadow-md transform transition-transform duration-200 ease-in-out ${
-                  settings.haptics ? 'translate-x-6' : 'translate-x-0'
+                className={`bg-key-cream w-5 h-5 rounded-full transform transition-transform ${
+                  settings.haptics ? 'translate-x-5' : 'translate-x-0'
                 }`}
               />
             </button>
           </div>
 
-          {/* Unit / Game specs info */}
-          <div className="bg-slate-800/30 p-4 rounded-xl border border-slate-800 space-y-2">
-            <div className="flex items-center gap-2 text-xs font-semibold text-slate-400 uppercase tracking-wider">
-              <Info className="w-4 h-4 text-monopoly-teal-light" />
-              <span>Unit Specifications</span>
+          {/* Unit Specs */}
+          <div className="bg-housing-raised p-3 rounded-[14px] border border-housing-edge space-y-1.5">
+            <div className="font-display text-[10px] font-bold text-text-muted tracking-wider">
+              UNIT SPECIFICATIONS
             </div>
-            <div className="grid grid-cols-2 gap-2 text-xs pt-1">
-              <div className="text-slate-400">Edition:</div>
-              <div className="text-slate-200 font-medium">India (Ultimate Banking)</div>
-              <div className="text-slate-400">Starting Balance:</div>
-              <div className="text-teal-400 font-mono font-bold">
+            <div className="grid grid-cols-2 gap-1.5 font-sans text-xs">
+              <span className="text-text-muted">Edition</span>
+              <span className="text-ink font-medium text-right">India Edition</span>
+              <span className="text-text-muted">Starting Balance</span>
+              <span className="font-lcd text-lg leading-none text-plus text-right">
                 {formatMoney(STARTING_BALANCE)}
-              </div>
-              <div className="text-slate-400">Properties:</div>
-              <div className="text-slate-200 font-medium">
-                {boardData.properties.length} spaces
-              </div>
-              <div className="text-slate-400">Event Cards:</div>
-              <div className="text-slate-200 font-medium">
-                {boardData.eventCards.length} cards
-              </div>
-              <div className="text-slate-400">Currency Symbol:</div>
-              <div className="text-yellow-400 font-bold">{CURRENCY_SYMBOL}</div>
+              </span>
+              <span className="text-text-muted">Properties / Events</span>
+              <span className="text-ink font-medium text-right">
+                {boardData.properties.length} / {boardData.eventCards.length} ({CURRENCY_SYMBOL})
+              </span>
             </div>
           </div>
 
-          {/* Banker Tools Button (if in a game) */}
+          {/* Banker Tools Button */}
           {status === 'playing' && players.length > 0 && (
             <button
-              onClick={() => setIsBankerToolsOpen(true)}
-              className="w-full flex items-center justify-between p-3.5 rounded-xl bg-amber-950/30 hover:bg-amber-900/40 border border-amber-500/40 text-amber-300 font-semibold text-xs transition-colors touch-target"
+              type="button"
+              onClick={() => {
+                sound.keyClick();
+                haptics.keyClick();
+                setIsBankerToolsOpen(true);
+              }}
+              className="w-full p-3 rounded-[14px] bg-gold-bg border border-gold flex items-center justify-between text-left"
             >
               <div className="flex items-center gap-2.5">
-                <ShieldAlert className="w-4 h-4 text-amber-400" />
-                <div className="text-left">
-                  <div className="text-slate-100 font-bold">Banker Tools</div>
-                  <div className="text-[10px] text-amber-400/80">
-                    Adjust balances, properties & jail
+                <ShieldAlert className="w-5 h-5 text-gold" />
+                <div>
+                  <div className="font-display text-xs font-bold text-gold-text">
+                    BANKER TOOLS
+                  </div>
+                  <div className="font-sans text-[11px] text-gold-text/80">
+                    Override balances, deeds & jail
                   </div>
                 </div>
               </div>
-              <span className="text-[10px] bg-amber-500/20 px-2 py-0.5 rounded font-mono font-bold">
-                REFEREE
+              <span className="font-display text-[10px] font-bold text-gold">
+                OPEN ›
               </span>
             </button>
           )}
 
-          {/* Reset Game button */}
+          {/* Reset Game */}
           {status === 'playing' && players.length > 0 && (
             <button
+              type="button"
               onClick={handleResetGame}
-              className="w-full flex items-center justify-center gap-2 bg-red-950/40 hover:bg-red-900/50 text-red-400 border border-red-800/50 rounded-xl py-3.5 px-4 font-semibold text-sm transition-colors touch-target"
+              className="w-full p-3 rounded-[14px] bg-housing-raised border border-minus/60 text-minus font-display text-xs font-bold flex items-center justify-center gap-2 hover:border-minus"
             >
               <RotateCcw className="w-4 h-4" />
-              Reset & Abandon Current Game
+              <span>RESET CURRENT GAME</span>
             </button>
           )}
         </div>
 
-        {/* Footer */}
-        <div className="pt-3 border-t border-slate-800 flex justify-end">
-          <button
-            onClick={onClose}
-            className="w-full bg-slate-800 hover:bg-slate-700 text-white font-medium py-3 px-4 rounded-xl transition-colors touch-target"
-          >
-            Done
-          </button>
-        </div>
+        <Key variant="dark" compact label="DONE" onClick={onClose} className="w-full" />
       </div>
 
-      {/* Banker Tools Modal */}
       <BankerToolsModal
         isOpen={isBankerToolsOpen}
         onClose={() => setIsBankerToolsOpen(false)}

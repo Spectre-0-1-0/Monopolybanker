@@ -53,10 +53,11 @@ export const AnimatedBalance: React.FC<AnimatedBalanceProps> = ({
     requestAnimationFrame(animate);
   }, [value]);
 
+  const absFormatted = Math.abs(displayValue).toLocaleString('en-US');
   const formatted =
     displayValue < 0
-      ? `-${prefix}${Math.abs(displayValue)}`
-      : `${prefix}${displayValue}`;
+      ? `-${prefix}${absFormatted}`
+      : `${prefix}${absFormatted}`;
 
   return <span className={`font-lcd ${className}`}>{formatted}</span>;
 };

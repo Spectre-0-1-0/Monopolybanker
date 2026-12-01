@@ -18,215 +18,838 @@
   "boardSize": 36,
   "_spacesNote": "Board order starting at GO, going clockwise. Used only to draw the property picker like the real board; the app does not track token positions.",
   "spaces": [
-    { "pos": 0,  "type": "go" },
-    { "pos": 1,  "type": "property", "number": 1 },
-    { "pos": 2,  "type": "event" },
-    { "pos": 3,  "type": "property", "number": 2 },
-    { "pos": 4,  "type": "event" },
-    { "pos": 5,  "type": "property", "number": 3 },
-    { "pos": 6,  "type": "property", "number": 4 },
-    { "pos": 7,  "type": "location" },
-    { "pos": 8,  "type": "property", "number": 5 },
-    { "pos": 9,  "type": "jail" },
-    { "pos": 10, "type": "property", "number": 6 },
-    { "pos": 11, "type": "event" },
-    { "pos": 12, "type": "property", "number": 7 },
-    { "pos": 13, "type": "property", "number": 8 },
-    { "pos": 14, "type": "property", "number": 9 },
-    { "pos": 15, "type": "property", "number": 10 },
-    { "pos": 16, "type": "location" },
-    { "pos": 17, "type": "property", "number": 11 },
-    { "pos": 18, "type": "freeParking" },
-    { "pos": 19, "type": "property", "number": 12 },
-    { "pos": 20, "type": "event" },
-    { "pos": 21, "type": "property", "number": 13 },
-    { "pos": 22, "type": "property", "number": 14 },
-    { "pos": 23, "type": "property", "number": 15 },
-    { "pos": 24, "type": "property", "number": 16 },
-    { "pos": 25, "type": "location" },
-    { "pos": 26, "type": "property", "number": 17 },
-    { "pos": 27, "type": "goToJail" },
-    { "pos": 28, "type": "property", "number": 18 },
-    { "pos": 29, "type": "event" },
-    { "pos": 30, "type": "property", "number": 19 },
-    { "pos": 31, "type": "property", "number": 20 },
-    { "pos": 32, "type": "event" },
-    { "pos": 33, "type": "property", "number": 21 },
-    { "pos": 34, "type": "location" },
-    { "pos": 35, "type": "property", "number": 22 }
+    {
+      "pos": 0,
+      "type": "go"
+    },
+    {
+      "pos": 1,
+      "type": "property",
+      "number": 1
+    },
+    {
+      "pos": 2,
+      "type": "event"
+    },
+    {
+      "pos": 3,
+      "type": "property",
+      "number": 2
+    },
+    {
+      "pos": 4,
+      "type": "event"
+    },
+    {
+      "pos": 5,
+      "type": "property",
+      "number": 3
+    },
+    {
+      "pos": 6,
+      "type": "property",
+      "number": 4
+    },
+    {
+      "pos": 7,
+      "type": "location"
+    },
+    {
+      "pos": 8,
+      "type": "property",
+      "number": 5
+    },
+    {
+      "pos": 9,
+      "type": "jail"
+    },
+    {
+      "pos": 10,
+      "type": "property",
+      "number": 6
+    },
+    {
+      "pos": 11,
+      "type": "event"
+    },
+    {
+      "pos": 12,
+      "type": "property",
+      "number": 7
+    },
+    {
+      "pos": 13,
+      "type": "property",
+      "number": 8
+    },
+    {
+      "pos": 14,
+      "type": "property",
+      "number": 9
+    },
+    {
+      "pos": 15,
+      "type": "property",
+      "number": 10
+    },
+    {
+      "pos": 16,
+      "type": "location"
+    },
+    {
+      "pos": 17,
+      "type": "property",
+      "number": 11
+    },
+    {
+      "pos": 18,
+      "type": "freeParking"
+    },
+    {
+      "pos": 19,
+      "type": "property",
+      "number": 12
+    },
+    {
+      "pos": 20,
+      "type": "event"
+    },
+    {
+      "pos": 21,
+      "type": "property",
+      "number": 13
+    },
+    {
+      "pos": 22,
+      "type": "property",
+      "number": 14
+    },
+    {
+      "pos": 23,
+      "type": "property",
+      "number": 15
+    },
+    {
+      "pos": 24,
+      "type": "property",
+      "number": 16
+    },
+    {
+      "pos": 25,
+      "type": "location"
+    },
+    {
+      "pos": 26,
+      "type": "property",
+      "number": 17
+    },
+    {
+      "pos": 27,
+      "type": "goToJail"
+    },
+    {
+      "pos": 28,
+      "type": "property",
+      "number": 18
+    },
+    {
+      "pos": 29,
+      "type": "event"
+    },
+    {
+      "pos": 30,
+      "type": "property",
+      "number": 19
+    },
+    {
+      "pos": 31,
+      "type": "property",
+      "number": 20
+    },
+    {
+      "pos": 32,
+      "type": "event"
+    },
+    {
+      "pos": 33,
+      "type": "property",
+      "number": 21
+    },
+    {
+      "pos": 34,
+      "type": "location"
+    },
+    {
+      "pos": 35,
+      "type": "property",
+      "number": 22
+    }
   ],
   "colourGroups": [
-    { "id": "brown",     "name": "Brown",      "colour": "#8B5A44", "properties": [1, 2] },
-    { "id": "lightblue", "name": "Light Blue", "colour": "#9FD3EA", "properties": [3, 4, 5] },
-    { "id": "pink",      "name": "Pink",       "colour": "#C2378F", "properties": [6, 7, 8] },
-    { "id": "orange",    "name": "Orange",     "colour": "#F08A24", "properties": [9, 10, 11] },
-    { "id": "red",       "name": "Red",        "colour": "#D7262E", "properties": [12, 13, 14] },
-    { "id": "yellow",    "name": "Yellow",     "colour": "#F5D10F", "properties": [15, 16, 17] },
-    { "id": "green",     "name": "Green",      "colour": "#1E9A4B", "properties": [18, 19, 20] },
-    { "id": "darkblue",  "name": "Dark Blue",  "colour": "#1F5FA8", "properties": [21, 22] }
+    {
+      "id": "brown",
+      "name": "Brown",
+      "colour": "#8B5A44",
+      "properties": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "lightblue",
+      "name": "Light Blue",
+      "colour": "#9FD3EA",
+      "properties": [
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "id": "pink",
+      "name": "Pink",
+      "colour": "#C2378F",
+      "properties": [
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "id": "orange",
+      "name": "Orange",
+      "colour": "#F08A24",
+      "properties": [
+        9,
+        10,
+        11
+      ]
+    },
+    {
+      "id": "red",
+      "name": "Red",
+      "colour": "#D7262E",
+      "properties": [
+        12,
+        13,
+        14
+      ]
+    },
+    {
+      "id": "yellow",
+      "name": "Yellow",
+      "colour": "#F5D10F",
+      "properties": [
+        15,
+        16,
+        17
+      ]
+    },
+    {
+      "id": "green",
+      "name": "Green",
+      "colour": "#1E9A4B",
+      "properties": [
+        18,
+        19,
+        20
+      ]
+    },
+    {
+      "id": "darkblue",
+      "name": "Dark Blue",
+      "colour": "#1F5FA8",
+      "properties": [
+        21,
+        22
+      ]
+    }
   ],
   "properties": [
-    { "number": 1,  "name": "Shillong",   "price": 60,  "group": "brown",     "side": "bottom", "rent": [70, 130, 220, 370, 750] },
-    { "number": 2,  "name": "Bubaneswar", "price": 60,  "group": "brown",     "side": "bottom", "rent": [70, 130, 220, 370, 750] },
-    { "number": 3,  "name": "Ranchi",     "price": 100, "group": "lightblue", "side": "bottom", "rent": [80, 140, 240, 410, 800] },
-    { "number": 4,  "name": "Srinagar",   "price": 100, "group": "lightblue", "side": "bottom", "rent": [80, 140, 240, 410, 800] },
-    { "number": 5,  "name": "Shimla",     "price": 120, "group": "lightblue", "side": "bottom", "rent": [100, 160, 260, 440, 860] },
-    { "number": 6,  "name": "Patna",      "price": 140, "group": "pink",      "side": "left",   "rent": [110, 180, 290, 460, 900] },
-    { "number": 7,  "name": "Panaji",     "price": 140, "group": "pink",      "side": "left",   "rent": [110, 180, 290, 460, 900] },
-    { "number": 8,  "name": "Haridwar",   "price": 160, "group": "pink",      "side": "left",   "rent": [130, 200, 310, 490, 980] },
-    { "number": 9,  "name": "Guwahati",   "price": 180, "group": "orange",    "side": "left",   "rent": [140, 210, 330, 520, 1000] },
-    { "number": 10, "name": "Jaipur",     "price": 180, "group": "orange",    "side": "left",   "rent": [140, 210, 330, 520, 1000] },
-    { "number": 11, "name": "Bhopal",     "price": 200, "group": "orange",    "side": "left",   "rent": [160, 230, 350, 550, 1100] },
-    { "number": 12, "name": "Chandigarh", "price": 220, "group": "red",       "side": "top",    "rent": [170, 250, 380, 580, 1160] },
-    { "number": 13, "name": "Kochi",      "price": 220, "group": "red",       "side": "top",    "rent": [170, 250, 380, 580, 1160] },
-    { "number": 14, "name": "Ahmedabad",  "price": 240, "group": "red",       "side": "top",    "rent": [190, 270, 400, 610, 1200] },
-    { "number": 15, "name": "Lucknow",    "price": 260, "group": "yellow",    "side": "top",    "rent": [200, 280, 420, 640, 1300] },
-    { "number": 16, "name": "Gurugram",   "price": 260, "group": "yellow",    "side": "top",    "rent": [200, 280, 420, 640, 1300] },
-    { "number": 17, "name": "Hyderabad",  "price": 280, "group": "yellow",    "side": "top",    "rent": [220, 300, 440, 670, 1340] },
-    { "number": 18, "name": "Kolkata",    "price": 300, "group": "green",     "side": "right",  "rent": [230, 320, 460, 700, 1400] },
-    { "number": 19, "name": "Chennai",    "price": 300, "group": "green",     "side": "right",  "rent": [230, 320, 460, 700, 1400] },
-    { "number": 20, "name": "Delhi",      "price": 320, "group": "green",     "side": "right",  "rent": [250, 340, 480, 730, 1440] },
-    { "number": 21, "name": "Bengaluru",  "price": 350, "group": "darkblue",  "side": "right",  "rent": [270, 360, 510, 740, 1500] },
-    { "number": 22, "name": "Mumbai",     "price": 400, "group": "darkblue",  "side": "right",  "rent": [300, 400, 560, 810, 1600] }
+    {
+      "number": 1,
+      "name": "Shillong",
+      "price": 60,
+      "group": "brown",
+      "side": "bottom",
+      "rent": [
+        70,
+        130,
+        220,
+        370,
+        750
+      ]
+    },
+    {
+      "number": 2,
+      "name": "Bubaneswar",
+      "price": 60,
+      "group": "brown",
+      "side": "bottom",
+      "rent": [
+        70,
+        130,
+        220,
+        370,
+        750
+      ]
+    },
+    {
+      "number": 3,
+      "name": "Ranchi",
+      "price": 100,
+      "group": "lightblue",
+      "side": "bottom",
+      "rent": [
+        80,
+        140,
+        240,
+        410,
+        800
+      ]
+    },
+    {
+      "number": 4,
+      "name": "Srinagar",
+      "price": 100,
+      "group": "lightblue",
+      "side": "bottom",
+      "rent": [
+        80,
+        140,
+        240,
+        410,
+        800
+      ]
+    },
+    {
+      "number": 5,
+      "name": "Shimla",
+      "price": 120,
+      "group": "lightblue",
+      "side": "bottom",
+      "rent": [
+        100,
+        160,
+        260,
+        440,
+        860
+      ]
+    },
+    {
+      "number": 6,
+      "name": "Patna",
+      "price": 140,
+      "group": "pink",
+      "side": "left",
+      "rent": [
+        110,
+        180,
+        290,
+        460,
+        900
+      ]
+    },
+    {
+      "number": 7,
+      "name": "Panaji",
+      "price": 140,
+      "group": "pink",
+      "side": "left",
+      "rent": [
+        110,
+        180,
+        290,
+        460,
+        900
+      ]
+    },
+    {
+      "number": 8,
+      "name": "Haridwar",
+      "price": 160,
+      "group": "pink",
+      "side": "left",
+      "rent": [
+        130,
+        200,
+        310,
+        490,
+        980
+      ]
+    },
+    {
+      "number": 9,
+      "name": "Guwahati",
+      "price": 180,
+      "group": "orange",
+      "side": "left",
+      "rent": [
+        140,
+        210,
+        330,
+        520,
+        1000
+      ]
+    },
+    {
+      "number": 10,
+      "name": "Jaipur",
+      "price": 180,
+      "group": "orange",
+      "side": "left",
+      "rent": [
+        140,
+        210,
+        330,
+        520,
+        1000
+      ]
+    },
+    {
+      "number": 11,
+      "name": "Bhopal",
+      "price": 200,
+      "group": "orange",
+      "side": "left",
+      "rent": [
+        160,
+        230,
+        350,
+        550,
+        1100
+      ]
+    },
+    {
+      "number": 12,
+      "name": "Chandigarh",
+      "price": 220,
+      "group": "red",
+      "side": "top",
+      "rent": [
+        170,
+        250,
+        380,
+        580,
+        1160
+      ]
+    },
+    {
+      "number": 13,
+      "name": "Kochi",
+      "price": 220,
+      "group": "red",
+      "side": "top",
+      "rent": [
+        170,
+        250,
+        380,
+        580,
+        1160
+      ]
+    },
+    {
+      "number": 14,
+      "name": "Ahmedabad",
+      "price": 240,
+      "group": "red",
+      "side": "top",
+      "rent": [
+        190,
+        270,
+        400,
+        610,
+        1200
+      ]
+    },
+    {
+      "number": 15,
+      "name": "Lucknow",
+      "price": 260,
+      "group": "yellow",
+      "side": "top",
+      "rent": [
+        200,
+        280,
+        420,
+        640,
+        1300
+      ]
+    },
+    {
+      "number": 16,
+      "name": "Gurugram",
+      "price": 260,
+      "group": "yellow",
+      "side": "top",
+      "rent": [
+        200,
+        280,
+        420,
+        640,
+        1300
+      ]
+    },
+    {
+      "number": 17,
+      "name": "Hyderabad",
+      "price": 280,
+      "group": "yellow",
+      "side": "top",
+      "rent": [
+        220,
+        300,
+        440,
+        670,
+        1340
+      ]
+    },
+    {
+      "number": 18,
+      "name": "Kolkata",
+      "price": 300,
+      "group": "green",
+      "side": "right",
+      "rent": [
+        230,
+        320,
+        460,
+        700,
+        1400
+      ]
+    },
+    {
+      "number": 19,
+      "name": "Chennai",
+      "price": 300,
+      "group": "green",
+      "side": "right",
+      "rent": [
+        230,
+        320,
+        460,
+        700,
+        1400
+      ]
+    },
+    {
+      "number": 20,
+      "name": "Delhi",
+      "price": 320,
+      "group": "green",
+      "side": "right",
+      "rent": [
+        250,
+        340,
+        480,
+        730,
+        1440
+      ]
+    },
+    {
+      "number": 21,
+      "name": "Bengaluru",
+      "price": 350,
+      "group": "darkblue",
+      "side": "right",
+      "rent": [
+        270,
+        360,
+        510,
+        740,
+        1500
+      ]
+    },
+    {
+      "number": 22,
+      "name": "Mumbai",
+      "price": 400,
+      "group": "darkblue",
+      "side": "right",
+      "rent": [
+        300,
+        400,
+        560,
+        810,
+        1600
+      ]
+    }
+  ],
+  "eventIconGroups": [
+    {
+      "id": "up",
+      "symbol": "▲",
+      "label": "Level Up",
+      "tone": "plus"
+    },
+    {
+      "id": "down",
+      "symbol": "▼",
+      "label": "Level Down",
+      "tone": "minus"
+    },
+    {
+      "id": "house",
+      "symbol": "?",
+      "label": "Move",
+      "tone": "teal"
+    },
+    {
+      "id": "money",
+      "symbol": "M",
+      "label": "Money",
+      "tone": "gold"
+    },
+    {
+      "id": "other",
+      "symbol": "✱",
+      "label": "Other",
+      "tone": "muted"
+    }
   ],
   "eventCards": [
     {
       "id": "boom-town",
       "title": "Boom Town",
       "text": "Property prices bounce back! Move to any property space. Tap this card then the property card to buy it, auction it or raise rent level +1.",
-      "effect": { "type": "moveToAnyProperty" }
+      "effect": {
+        "type": "moveToAnyProperty"
+      },
+      "iconGroup": "house"
     },
     {
       "id": "deal-of-the-week",
       "title": "Deal of the Week",
       "text": "Word on the street says the market is booming! Move to any property space. Tap this card then the property card to buy it, auction it or raise rent level +1.",
-      "effect": { "type": "moveToAnyProperty" }
+      "effect": {
+        "type": "moveToAnyProperty"
+      },
+      "iconGroup": "house"
     },
     {
       "id": "stop-the-presses",
       "title": "Stop the Presses",
       "text": "Get the lowdown on a hot property! Move to any property space. Tap this card then the property card to buy it, auction it or raise rent level +1.",
-      "effect": { "type": "moveToAnyProperty" }
+      "effect": {
+        "type": "moveToAnyProperty"
+      },
+      "iconGroup": "house"
     },
     {
       "id": "ew-it-stinks",
       "title": "Ew! It Stinks!",
       "text": "The local drainage springs a leak! Tap this card then one of your property cards. (Rent level drops -1 for that side of the board)",
-      "effect": { "type": "rentLevelChange", "target": "side", "choose": "ownProperty", "amount": -1 }
+      "effect": {
+        "type": "rentLevelChange",
+        "target": "side",
+        "choose": "ownProperty",
+        "amount": -1
+      },
+      "iconGroup": "down"
     },
     {
       "id": "what-a-ride",
       "title": "What a Ride!",
       "text": "Your local theme park builds the world's craziest roller-coaster! Tap this card then one of your property cards. (Rent level jumps +1 for that side of the board)",
-      "effect": { "type": "rentLevelChange", "target": "side", "choose": "ownProperty", "amount": 1 }
+      "effect": {
+        "type": "rentLevelChange",
+        "target": "side",
+        "choose": "ownProperty",
+        "amount": 1
+      },
+      "iconGroup": "up"
     },
     {
       "id": "crime-down",
       "title": "Crime Down",
       "text": "Police arrest local newspaper thief! Tap this card then one of your property cards. (Colour set rent level jumps +1)",
-      "effect": { "type": "rentLevelChange", "target": "group", "choose": "ownProperty", "amount": 1 }
+      "effect": {
+        "type": "rentLevelChange",
+        "target": "group",
+        "choose": "ownProperty",
+        "amount": 1
+      },
+      "iconGroup": "up"
     },
     {
       "id": "stargazing",
       "title": "Stargazing",
       "text": "The hottest A-list celebrity moves in next door! Tap this card then one of your property cards. (Colour rent level jumps +1)",
-      "effect": { "type": "rentLevelChange", "target": "group", "choose": "ownProperty", "amount": 1 }
+      "effect": {
+        "type": "rentLevelChange",
+        "target": "group",
+        "choose": "ownProperty",
+        "amount": 1
+      },
+      "iconGroup": "up"
     },
     {
       "id": "on-the-map",
       "title": "On the Map",
       "text": "The new railway station gets the go-ahead! Tap this card then one of your property cards. (Colour rent level jumps +1)",
-      "effect": { "type": "rentLevelChange", "target": "group", "choose": "ownProperty", "amount": 1 }
+      "effect": {
+        "type": "rentLevelChange",
+        "target": "group",
+        "choose": "ownProperty",
+        "amount": 1
+      },
+      "iconGroup": "up"
     },
     {
       "id": "tis-the-season",
       "title": "'Tis the Season",
       "text": "You've caught that nasty cough going around! Tap this card then one of your property cards. (Colour set rent level drops -1)",
-      "effect": { "type": "rentLevelChange", "target": "group", "choose": "ownProperty", "amount": -1 }
+      "effect": {
+        "type": "rentLevelChange",
+        "target": "group",
+        "choose": "ownProperty",
+        "amount": -1
+      },
+      "iconGroup": "down"
     },
     {
       "id": "its-a-boy",
       "title": "It's a Boy!",
       "text": "Your new arrival wakes up the whole street! Tap this card then one of your property cards. (Rent level jumps to +1 for you; drops -1 for your neighbours)",
-      "effect": { "type": "rentLevelSelfAndNeighbours", "choose": "ownProperty", "selfAmount": 1, "neighbourAmount": -1 }
+      "effect": {
+        "type": "rentLevelSelfAndNeighbours",
+        "choose": "ownProperty",
+        "selfAmount": 1,
+        "neighbourAmount": -1
+      },
+      "iconGroup": "up"
     },
     {
       "id": "house-party",
       "title": "House Party",
       "text": "The good times go on till late! Tap this card then one of your property cards. (Rent level jumps to +1 for you; drops -1 for your neighbours)",
-      "effect": { "type": "rentLevelSelfAndNeighbours", "choose": "ownProperty", "selfAmount": 1, "neighbourAmount": -1 }
+      "effect": {
+        "type": "rentLevelSelfAndNeighbours",
+        "choose": "ownProperty",
+        "selfAmount": 1,
+        "neighbourAmount": -1
+      },
+      "iconGroup": "up"
     },
     {
       "id": "grand-designs",
       "title": "Grand Designs",
       "text": "One of your properties gets a TV makeover! Tap this card then one of your property cards. (Rent level jumps to 5)",
-      "effect": { "type": "setRentLevel", "choose": "ownProperty", "level": 5 }
+      "effect": {
+        "type": "setRentLevel",
+        "choose": "ownProperty",
+        "level": 5
+      },
+      "iconGroup": "up"
     },
     {
       "id": "cyclone-alert",
       "title": "Cyclone Alert",
       "text": "Hey, where did the roof go? Tap this card then any property card. (Rent level resets to 1)",
-      "effect": { "type": "setRentLevel", "choose": "anyProperty", "level": 1 }
+      "effect": {
+        "type": "setRentLevel",
+        "choose": "anyProperty",
+        "level": 1
+      },
+      "iconGroup": "down"
     },
     {
       "id": "neighbour-trouble",
       "title": "Neighbour Trouble",
       "text": "Your pet dog poops at your neighbour's doorstep! Tap this card then any property card. (Rent level resets to 1)",
-      "effect": { "type": "setRentLevel", "choose": "anyProperty", "level": 1 }
+      "effect": {
+        "type": "setRentLevel",
+        "choose": "anyProperty",
+        "level": 1
+      },
+      "iconGroup": "down"
     },
     {
       "id": "demolished",
       "title": "Demolished",
       "text": "Your builders get the wrong address! Tap this card then any property card. (Rent level resets to 1)",
-      "effect": { "type": "setRentLevel", "choose": "anyProperty", "level": 1 }
+      "effect": {
+        "type": "setRentLevel",
+        "choose": "anyProperty",
+        "level": 1
+      },
+      "iconGroup": "down"
     },
     {
       "id": "squeaky-clean",
       "title": "Squeaky Clean",
       "text": "Organise a local cleanliness initiative. Pick another player. Tap this card then both your Bank cards to collect M200.",
-      "effect": { "type": "bothCollect", "amount": 200 }
+      "effect": {
+        "type": "bothCollect",
+        "amount": 200
+      },
+      "iconGroup": "money"
     },
     {
       "id": "love-is-in-the-air",
       "title": "Love Is in the Air",
       "text": "Meet someone special right up your street! Pick another player. Tap this card then both your Bank cards to collect M200.",
-      "effect": { "type": "bothCollect", "amount": 200 }
+      "effect": {
+        "type": "bothCollect",
+        "amount": 200
+      },
+      "iconGroup": "money"
     },
     {
       "id": "pick-your-own",
       "title": "Pick Your Own",
       "text": "Catch someone stealing your prize tomatoes! Tap this card and send another player to Jail.",
-      "effect": { "type": "sendOtherToJail" }
+      "effect": {
+        "type": "sendOtherToJail"
+      },
+      "iconGroup": "other"
     },
     {
       "id": "highway-tax",
       "title": "Highway Tax",
       "text": "Your roads need repairs! Tap this card then your Bank card to pay M50 per property you own.",
-      "effect": { "type": "payBankPerProperty", "amount": 50 }
+      "effect": {
+        "type": "payBankPerProperty",
+        "amount": 50
+      },
+      "iconGroup": "money"
     },
     {
       "id": "rain-and-storm",
       "title": "Rain and Storm",
       "text": "Heavy rain shuts down the roads! Tap this card. (Players pay level 1 rent only for the next two rent payments)",
-      "effect": { "type": "rentCapLevel1", "payments": 2 }
+      "effect": {
+        "type": "rentCapLevel1",
+        "payments": 2
+      },
+      "iconGroup": "other"
     },
     {
       "id": "haunted-house",
       "title": "Haunted House",
       "text": "Something strange is going on! Swap another player's property with one of yours. Pick another player. Tap this card then you each tap one of your property cards to swap. Exchange cards too!",
-      "effect": { "type": "swapProperties" }
+      "effect": {
+        "type": "swapProperties"
+      },
+      "iconGroup": "other"
     },
     {
       "id": "in-the-money",
       "title": "In the Money",
       "text": "Spend your lottery millions! Swap another player's property with one of yours. Pick another player. Tap this card then you each tap one of your property cards to swap. Exchange cards too!",
-      "effect": { "type": "swapProperties" }
+      "effect": {
+        "type": "swapProperties"
+      },
+      "iconGroup": "other"
     },
     {
       "id": "traffic-jam",
       "title": "Traffic Jam",
       "text": "Faulty traffic lights get the street in a jam! Tap this card and all players move directly to Free Parking. Do not pass GO! If you are in Jail, stay there!",
-      "effect": { "type": "allToFreeParking" }
+      "effect": {
+        "type": "allToFreeParking"
+      },
+      "iconGroup": "other"
     }
   ]
 }

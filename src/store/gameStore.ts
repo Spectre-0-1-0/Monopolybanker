@@ -11,6 +11,7 @@ import type {
   EventCard,
   ActiveDebt,
   FinalResult,
+  ActionResult,
 } from '../types/game';
 import {
   boardData,
@@ -40,6 +41,11 @@ interface GameStoreActions {
   resetGame: () => void;
   updateSettings: (newSettings: Partial<GameSettings>) => void;
   clearHouseReminder: () => void;
+  setActivePlayer: (playerId: string) => void;
+  nextTurn: () => void;
+  clearResult: () => void;
+  showToast: (text: string, canUndo?: boolean, tone?: 'normal' | 'error') => void;
+  clearToast: () => void;
 
   // Snapshot & Undo
   pushUndoSnapshot: () => void;
@@ -56,7 +62,8 @@ interface GameStoreActions {
   buyProperty: (propertyNumber: number, buyerId: string) => void;
   payRent: (propertyNumber: number, payerId: string) => void;
   ownerLanded: (propertyNumber: number) => void;
-  payLocationFee: (playerId: string) => void;
+  payLocationFee: (playerId: string) => boolean;
+  cancelLocationFee: () => void;
   sendToJail: (playerId: string) => void;
   leaveJail: (playerId: string, method: 'pay' | 'free') => void;
   winAuction: (propertyNumber: number, winnerId: string, finalBid: number) => void;
@@ -104,6 +111,7 @@ const initialSettings: GameSettings = {
 const initialState: GameState = {
   status: 'setup',
   players: [],
+  activePlayerId: '',
   properties: initialProperties,
   completedSets: [],
   rentCapRemaining: 0,
@@ -111,6 +119,8 @@ const initialState: GameState = {
   undoStack: [],
   effectQueue: [],
   settings: initialSettings,
+  activeResult: null,
+  toast: null,
 };
 
 function generateId(): string {
@@ -167,6 +177,7 @@ export const useGameStore = create<GameStore>()(
         set({
           status: 'playing',
           players: newPlayers,
+          activePlayerId: newPlayers[0].id,
           properties: freshProperties,
           completedSets: [],
           rentCapRemaining: 0,
@@ -174,6 +185,8 @@ export const useGameStore = create<GameStore>()(
           undoStack: [],
           effectQueue: [startEffect],
           activeDebt: null,
+          activeResult: null,
+          toast: null,
           result: undefined,
         });
       },
@@ -182,6 +195,7 @@ export const useGameStore = create<GameStore>()(
         set({
           status: 'setup',
           players: [],
+          activePlayerId: '',
           properties: boardData.properties.map((p) => ({
             number: p.number,
             ownerId: null,
@@ -193,6 +207,8 @@ export const useGameStore = create<GameStore>()(
           undoStack: [],
           effectQueue: [],
           activeDebt: null,
+          activeResult: null,
+          toast: null,
           result: undefined,
         });
       },
@@ -207,11 +223,58 @@ export const useGameStore = create<GameStore>()(
         set({ houseReminder: null });
       },
 
+      setActivePlayer: (playerId) => {
+        const player = get().players.find((p) => p.id === playerId && !p.bankrupt);
+        if (player) {
+          set({ activePlayerId: playerId });
+        }
+      },
+
+      nextTurn: () => {
+        const { players, activePlayerId } = get();
+        const activeList = players.filter((p) => !p.bankrupt);
+        if (activeList.length === 0) return;
+
+        const currentIdx = players.findIndex((p) => p.id === activePlayerId);
+        for (let offset = 1; offset <= players.length; offset++) {
+          const candidate = players[(Math.max(0, currentIdx) + offset) % players.length];
+          if (candidate && !candidate.bankrupt) {
+            set({ activePlayerId: candidate.id });
+            return;
+          }
+        }
+      },
+
+      clearResult: () => {
+        const { activeResult } = get();
+        const deferred = activeResult?.deferredEffect;
+        set({ activeResult: null });
+        if (deferred) {
+          get().enqueueEffect(deferred);
+        }
+      },
+
+      showToast: (text, canUndo = false, tone = 'normal') => {
+        set({
+          toast: {
+            id: generateId(),
+            text,
+            canUndo,
+            tone,
+          },
+        });
+      },
+
+      clearToast: () => {
+        set({ toast: null });
+      },
+
       pushUndoSnapshot: () => {
         const state = get();
         const snapshot: GameSnapshot = {
           status: state.status,
           players: JSON.parse(JSON.stringify(state.players)),
+          activePlayerId: state.activePlayerId || state.players[0]?.id || '',
           properties: JSON.parse(JSON.stringify(state.properties)),
           completedSets: [...state.completedSets],
           rentCapRemaining: state.rentCapRemaining,
@@ -233,6 +296,8 @@ export const useGameStore = create<GameStore>()(
         set({
           status: latestSnapshot.status,
           players: latestSnapshot.players,
+          activePlayerId:
+            latestSnapshot.activePlayerId || latestSnapshot.players[0]?.id || '',
           properties: latestSnapshot.properties,
           completedSets: latestSnapshot.completedSets,
           rentCapRemaining: latestSnapshot.rentCapRemaining,
@@ -241,6 +306,9 @@ export const useGameStore = create<GameStore>()(
           result: latestSnapshot.result,
           undoStack: remainingStack,
           effectQueue: [], // Undo clears effect queue per GAME_SPEC.md section 5
+          activeResult: null,
+          activeDebt: null,
+          toast: null,
         });
 
         // Add undo effect and transaction
@@ -356,19 +424,6 @@ export const useGameStore = create<GameStore>()(
           description: `${buyer.name} bought ${propData.name} for ${formatMoney(propData.price)}`,
         });
 
-        get().enqueueEffect({
-          type: 'buy',
-          data: {
-            propertyNumber,
-            buyerId,
-            buyerName: buyer.name,
-            propertyName: propData.name,
-            price: propData.price,
-            group: propData.group,
-            colour: buyer.colour,
-          },
-        });
-
         let reminderText = getHouseReminderText(propData.name, 1);
 
         // 3. Colour set bonus check
@@ -380,6 +435,8 @@ export const useGameStore = create<GameStore>()(
         );
 
         let newCompletedSets = [...state.completedSets];
+        let deferredBonusEffect: Omit<Effect, 'id'> | null = null;
+        let finalLevelForDeed = 1;
 
         if (bonus) {
           newCompletedSets.push(bonus.groupId);
@@ -388,7 +445,9 @@ export const useGameStore = create<GameStore>()(
 
           updatedProperties = updatedProperties.map((p) => {
             if (bonus.propertyNumbers.includes(p.number)) {
-              return { ...p, rentLevel: clampLevel(p.rentLevel + bonus.bonusLevels) };
+              const lvl = clampLevel(p.rentLevel + bonus.bonusLevels);
+              if (p.number === propertyNumber) finalLevelForDeed = lvl;
+              return { ...p, rentLevel: lvl };
             }
             return p;
           });
@@ -402,7 +461,7 @@ export const useGameStore = create<GameStore>()(
             description: bonusDesc,
           });
 
-          get().enqueueEffect({
+          deferredBonusEffect = {
             type: 'colourSetComplete',
             data: {
               groupId: bonus.groupId,
@@ -411,16 +470,29 @@ export const useGameStore = create<GameStore>()(
               soleOwnerId: bonus.soleOwnerId,
               propertyNumbers: bonus.propertyNumbers,
             },
-          });
+          };
 
           reminderText = `Colour Set Complete! Move ${groupName} houses up +${bonus.bonusLevels} level(s)`;
         }
+
+        const actionResult: ActionResult = {
+          id: generateId(),
+          kind: 'buy',
+          propertyNumber,
+          amount: propData.price,
+          oldLevel: 0,
+          newLevel: finalLevelForDeed,
+          ownerId: buyerId,
+          houseReminderText: reminderText,
+          deferredEffect: deferredBonusEffect,
+        };
 
         set({
           players: updatedPlayers,
           properties: updatedProperties,
           completedSets: newCompletedSets,
           houseReminder: reminderText,
+          activeResult: actionResult,
         });
       },
       payRent: (propertyNumber, payerId) => {
@@ -437,16 +509,15 @@ export const useGameStore = create<GameStore>()(
         // Owner in jail: no rent collected, no level change!
         if (owner.inJail) return;
 
-        state.pushUndoSnapshot();
-
         // Calculate rent (respecting Rain and Storm rentCapRemaining)
+        const wasRainCapped = state.rentCapRemaining > 0;
         const rentAmount = calculateRent(
           propData,
           propState.rentLevel,
           state.rentCapRemaining
         );
 
-        // Debt check
+        // Debt check BEFORE pushing undo snapshot
         if (payer.balance < rentAmount) {
           get().startDebt({
             debtorId: payerId,
@@ -456,6 +527,8 @@ export const useGameStore = create<GameStore>()(
           });
           return;
         }
+
+        state.pushUndoSnapshot();
 
         const newRentCap =
           state.rentCapRemaining > 0 ? state.rentCapRemaining - 1 : 0;
@@ -472,7 +545,8 @@ export const useGameStore = create<GameStore>()(
         });
 
         // Level goes up 1
-        const newLevel = clampLevel(propState.rentLevel + 1);
+        const oldLevel = propState.rentLevel;
+        const newLevel = clampLevel(oldLevel + 1);
         const updatedProperties = state.properties.map((p) =>
           p.number === propertyNumber ? { ...p, rentLevel: newLevel } : p
         );
@@ -484,27 +558,25 @@ export const useGameStore = create<GameStore>()(
           description: `${payer.name} paid ${formatMoney(rentAmount)} rent to ${owner.name} for ${propData.name}. Level rose to ${newLevel}.`,
         });
 
-        get().enqueueEffect({
-          type: 'rent',
-          data: {
-            propertyNumber,
-            propertyName: propData.name,
-            payerId,
-            payerName: payer.name,
-            ownerId: owner.id,
-            ownerName: owner.name,
-            amount: rentAmount,
-            oldLevel: propState.rentLevel,
-            newLevel,
-            group: propData.group,
-          },
-        });
+        const actionResult: ActionResult = {
+          id: generateId(),
+          kind: 'rent',
+          propertyNumber,
+          amount: rentAmount,
+          oldLevel,
+          newLevel,
+          payerId,
+          ownerId: owner.id,
+          rainCapped: wasRainCapped,
+          houseReminderText: houseReminder,
+        };
 
         set({
           players: updatedPlayers,
           properties: updatedProperties,
           rentCapRemaining: newRentCap,
           houseReminder,
+          activeResult: actionResult,
         });
       },
 
@@ -523,7 +595,8 @@ export const useGameStore = create<GameStore>()(
 
         state.pushUndoSnapshot();
 
-        const newLevel = clampLevel(propState.rentLevel + 1);
+        const oldLevel = propState.rentLevel;
+        const newLevel = clampLevel(oldLevel + 1);
         const updatedProperties = state.properties.map((p) =>
           p.number === propertyNumber ? { ...p, rentLevel: newLevel } : p
         );
@@ -535,29 +608,28 @@ export const useGameStore = create<GameStore>()(
           description: `${owner.name} landed on own property ${propData.name}. Level rose to ${newLevel}.`,
         });
 
-        get().enqueueEffect({
-          type: 'ownLanding',
-          data: {
-            propertyNumber,
-            propertyName: propData.name,
-            ownerId: owner.id,
-            ownerName: owner.name,
-            oldLevel: propState.rentLevel,
-            newLevel,
-            group: propData.group,
-          },
-        });
+        const actionResult: ActionResult = {
+          id: generateId(),
+          kind: 'levelUp',
+          propertyNumber,
+          amount: 0,
+          oldLevel,
+          newLevel,
+          ownerId: owner.id,
+          houseReminderText: houseReminder,
+        };
 
         set({
           properties: updatedProperties,
           houseReminder,
+          activeResult: actionResult,
         });
       },
 
       payLocationFee: (playerId) => {
         const state = get();
         const player = state.players.find((p) => p.id === playerId);
-        if (!player) return;
+        if (!player) return false;
 
         if (player.balance < LOCATION_FEE) {
           get().startDebt({
@@ -566,7 +638,7 @@ export const useGameStore = create<GameStore>()(
             amountDue: LOCATION_FEE,
             reason: 'Location Space Fee',
           });
-          return;
+          return false;
         }
 
         state.pushUndoSnapshot();
@@ -580,13 +652,20 @@ export const useGameStore = create<GameStore>()(
           description: `${player.name} paid ${formatMoney(LOCATION_FEE)} location fee`,
         });
 
-        get().enqueueEffect({
-          type: 'location',
-          data: { playerId, playerName: player.name },
-        });
-
         set({
           players: updatedPlayers,
+        });
+        return true;
+      },
+
+      cancelLocationFee: () => {
+        const { undoStack } = get();
+        if (undoStack.length === 0) return;
+        const [latestSnapshot, ...remainingStack] = undoStack;
+        set({
+          players: latestSnapshot.players,
+          history: latestSnapshot.history,
+          undoStack: remainingStack,
         });
       },
 
@@ -679,18 +758,6 @@ export const useGameStore = create<GameStore>()(
           description: `${winner.name} won auction for ${propData.name} for ${formatMoney(finalBid)}`,
         });
 
-        get().enqueueEffect({
-          type: 'buy',
-          data: {
-            propertyNumber,
-            propertyName: propData.name,
-            buyerId: winnerId,
-            buyerName: winner.name,
-            price: finalBid,
-            group: propData.group,
-          },
-        });
-
         // Colour set bonus check
         const bonus = checkColourSetBonus(
           propData.group,
@@ -700,7 +767,9 @@ export const useGameStore = create<GameStore>()(
         );
 
         let newCompletedSets = [...state.completedSets];
-        let reminderText: string | null = null;
+        let reminderText: string = getHouseReminderText(propData.name, 1);
+        let deferredBonusEffect: Omit<Effect, 'id'> | null = null;
+        let finalLevel = 1;
 
         if (bonus) {
           newCompletedSets.push(bonus.groupId);
@@ -709,7 +778,9 @@ export const useGameStore = create<GameStore>()(
 
           updatedProperties = updatedProperties.map((p) => {
             if (bonus.propertyNumbers.includes(p.number)) {
-              return { ...p, rentLevel: clampLevel(p.rentLevel + bonus.bonusLevels) };
+              const lvl = clampLevel(p.rentLevel + bonus.bonusLevels);
+              if (p.number === propertyNumber) finalLevel = lvl;
+              return { ...p, rentLevel: lvl };
             }
             return p;
           });
@@ -723,7 +794,7 @@ export const useGameStore = create<GameStore>()(
             description: bonusDesc,
           });
 
-          get().enqueueEffect({
+          deferredBonusEffect = {
             type: 'colourSetComplete',
             data: {
               groupId: bonus.groupId,
@@ -732,16 +803,29 @@ export const useGameStore = create<GameStore>()(
               soleOwnerId: bonus.soleOwnerId,
               propertyNumbers: bonus.propertyNumbers,
             },
-          });
+          };
 
           reminderText = `Colour Set Complete! Move ${groupName} houses up +${bonus.bonusLevels} level(s)`;
         }
+
+        const actionResult: ActionResult = {
+          id: generateId(),
+          kind: 'buy',
+          propertyNumber,
+          amount: finalBid,
+          oldLevel: 0,
+          newLevel: finalLevel,
+          ownerId: winnerId,
+          houseReminderText: reminderText,
+          deferredEffect: deferredBonusEffect,
+        };
 
         set({
           players: updatedPlayers,
           properties: updatedProperties,
           completedSets: newCompletedSets,
           houseReminder: reminderText,
+          activeResult: actionResult,
         });
       },
 
@@ -1478,6 +1562,7 @@ export const useGameStore = create<GameStore>()(
       partialize: (state) => ({
         status: state.status,
         players: state.players,
+        activePlayerId: state.activePlayerId,
         properties: state.properties,
         completedSets: state.completedSets,
         rentCapRemaining: state.rentCapRemaining,

@@ -1,7 +1,10 @@
 import React, { useState } from 'react';
-import { ShieldAlert, X, DollarSign, Lock, Building, Check } from 'lucide-react';
+import { ShieldAlert, X, Check } from 'lucide-react';
 import { useGameStore } from '../store/gameStore';
 import { boardData, formatMoney, CURRENCY_SYMBOL } from '../data/boardData';
+import { Key } from './ui/Key';
+import { sound } from '../utils/audio';
+import { haptics } from '../utils/haptics';
 
 interface BankerToolsModalProps {
   isOpen: boolean;
@@ -28,53 +31,37 @@ export const BankerToolsModal: React.FC<BankerToolsModalProps> = ({
 
   if (!isOpen) return null;
 
-  // Confirmation gate
   if (!hasConfirmedAccess) {
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm animate-fadeIn">
-        <div className="w-full max-w-sm bg-slate-900 border-2 border-amber-500/50 rounded-2xl p-5 shadow-2xl relative text-slate-100 flex flex-col">
-          <div className="flex items-center gap-3 pb-3 border-b border-slate-800">
-            <div className="p-2 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/30">
-              <ShieldAlert className="w-6 h-6" />
-            </div>
-            <div>
-              <h2 className="text-base font-bold font-display uppercase tracking-wider text-slate-100">
-                Banker Tools Access
-              </h2>
-              <span className="text-[11px] text-amber-400 font-medium">
-                Referee & Correction Mode
-              </span>
-            </div>
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-3 bg-black/90 backdrop-blur-sm animate-fadeIn">
+        <div className="w-full max-w-[380px] bg-housing border-2 border-gold rounded-[24px] p-4 shadow-2xl text-ink flex flex-col gap-3">
+          <div className="flex items-center gap-2.5 pb-2.5 border-b border-housing-edge">
+            <ShieldAlert className="w-5 h-5 text-gold" />
+            <h2 className="font-display text-sm font-bold tracking-wider">
+              BANKER TOOLS · CONFIRM
+            </h2>
           </div>
 
-          <div className="py-4 text-xs text-slate-300 space-y-2.5 leading-relaxed">
-            <p>
-              Banker Tools allow manual overrides to correct real-world card misplacements,
-              incorrect taps, or referee disputes.
+          <div className="p-3 rounded-[14px] bg-housing-raised border border-housing-edge text-xs font-sans text-text-muted space-y-1.5">
+            <p className="text-ink font-medium">
+              Manual referee overrides for fixing mis-taps or real-card errors:
             </p>
-            <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-1 text-slate-400 text-[11px]">
-              <div>• Adjust any player's bank balance</div>
-              <div>• Set property owner or change rent level</div>
-              <div>• Toggle Jail status for any player</div>
-              <div className="text-teal-400 font-semibold pt-1">
-                All banker actions are logged in History and can be undone.
-              </div>
+            <div>• Adjust player balances</div>
+            <div>• Reassign property owners or rent levels</div>
+            <div>• Toggle Jail status</div>
+            <div className="text-teal-light font-semibold pt-1">
+              Every action is logged as manual & undoable.
             </div>
           </div>
 
-          <div className="pt-3 border-t border-slate-800 flex gap-2">
-            <button
-              onClick={onClose}
-              className="flex-1 py-3 bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium rounded-xl transition-colors touch-target"
-            >
-              Cancel
-            </button>
-            <button
+          <div className="grid grid-cols-2 gap-2.5">
+            <Key variant="dark" compact label="CANCEL" onClick={onClose} />
+            <Key
+              variant="event"
+              compact
+              label="ENTER TOOLS"
               onClick={() => setHasConfirmedAccess(true)}
-              className="flex-1 py-3 bg-amber-600 hover:bg-amber-500 text-slate-950 font-bold rounded-xl transition-colors touch-target shadow-lg shadow-amber-950/40"
-            >
-              Enter Tools
-            </button>
+            />
           </div>
         </div>
       </div>
@@ -85,297 +72,223 @@ export const BankerToolsModal: React.FC<BankerToolsModalProps> = ({
   const selectedPropState = properties.find((p) => p.number === selectedPropNum);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/85 backdrop-blur-sm animate-fadeIn">
-      <div className="w-full max-w-md bg-slate-900 border border-slate-700/80 rounded-2xl p-4 sm:p-5 shadow-2xl relative text-slate-100 flex flex-col max-h-[90vh]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 bg-black/90 backdrop-blur-sm animate-fadeIn">
+      <div className="w-full max-w-[396px] bg-housing border border-housing-edge rounded-[24px] p-4 shadow-2xl text-ink flex flex-col max-h-[90vh] gap-3">
         {/* Header */}
-        <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+        <div className="flex items-center justify-between pb-2 border-b border-housing-edge">
           <div className="flex items-center gap-2">
-            <div className="p-1.5 rounded-lg bg-amber-500/10 text-amber-400 border border-amber-500/20">
-              <ShieldAlert className="w-5 h-5" />
-            </div>
-            <h2 className="text-base sm:text-lg font-bold font-display uppercase tracking-wider text-slate-100">
-              Banker Tools
+            <ShieldAlert className="w-4 h-4 text-gold" />
+            <h2 className="font-display text-sm font-bold tracking-wider">
+              BANKER TOOLS
             </h2>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition-colors"
+            className="p-1.5 rounded-lg bg-housing-raised border border-housing-edge text-text-muted hover:text-ink"
             aria-label="Close"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Tabs */}
-        <div className="grid grid-cols-3 gap-1.5 pt-3 pb-2 border-b border-slate-800 text-xs font-semibold">
-          <button
-            onClick={() => setActiveTab('balances')}
-            className={`py-2 px-1 rounded-xl flex items-center justify-center gap-1.5 transition-colors ${
-              activeTab === 'balances'
-                ? 'bg-monopoly-teal text-slate-950 font-bold'
-                : 'bg-slate-800/60 text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            <DollarSign className="w-3.5 h-3.5" />
-            <span>Balances</span>
-          </button>
-          <button
-            onClick={() => setActiveTab('jail')}
-            className={`py-2 px-1 rounded-xl flex items-center justify-center gap-1.5 transition-colors ${
-              activeTab === 'jail'
-                ? 'bg-monopoly-teal text-slate-950 font-bold'
-                : 'bg-slate-800/60 text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            <Lock className="w-3.5 h-3.5" />
-            <span>Jail Status</span>
-          </button>
-          <button
-            onClick={() => setActiveTab('properties')}
-            className={`py-2 px-1 rounded-xl flex items-center justify-center gap-1.5 transition-colors ${
-              activeTab === 'properties'
-                ? 'bg-monopoly-teal text-slate-950 font-bold'
-                : 'bg-slate-800/60 text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            <Building className="w-3.5 h-3.5" />
-            <span>Deeds</span>
-          </button>
+        <div className="grid grid-cols-3 gap-1.5">
+          {(['balances', 'jail', 'properties'] as BankerTab[]).map((tab) => (
+            <button
+              key={tab}
+              type="button"
+              onClick={() => {
+                sound.keyClick();
+                haptics.keyClick();
+                setActiveTab(tab);
+              }}
+              className={`py-2 rounded-[10px] font-display text-[11px] font-bold tracking-wider transition-colors ${
+                activeTab === tab
+                  ? 'bg-teal text-teal-ink'
+                  : 'bg-housing-raised border border-housing-edge text-text-muted'
+              }`}
+            >
+              {tab === 'balances' ? 'CASH' : tab === 'jail' ? 'JAIL' : 'DEEDS'}
+            </button>
+          ))}
         </div>
 
-        {/* Tab Content */}
-        <div className="py-3 overflow-y-auto flex-1 space-y-3">
-          {/* TAB 1: BALANCES */}
-          {activeTab === 'balances' && (
-            <div className="space-y-3">
-              <div className="text-xs text-slate-400">
-                Adjust cash balances directly:
-              </div>
-              {players.map((player) => (
-                <div
-                  key={player.id}
-                  className="p-3.5 rounded-xl bg-slate-800/60 border border-slate-700/60 flex items-center justify-between"
-                >
-                  <div className="flex items-center gap-2.5">
-                    <div
-                      className="w-3.5 h-3.5 rounded-full"
-                      style={{ backgroundColor: player.colour }}
-                    />
-                    <div>
-                      <div className="font-bold text-sm text-slate-100">
-                        {player.name}
-                      </div>
-                      <div className="font-lcd text-base font-bold text-teal-400">
-                        {formatMoney(player.balance)}
-                      </div>
+        {/* Content */}
+        <div className="overflow-y-auto flex-1 space-y-2.5 pr-0.5 min-h-0">
+          {activeTab === 'balances' &&
+            players.map((player) => (
+              <div
+                key={player.id}
+                className="p-3 rounded-[12px] bg-housing-raised border border-housing-edge flex items-center justify-between gap-2"
+              >
+                <div className="flex items-center gap-2 min-w-0">
+                  <span
+                    className="w-3 h-3 rounded-full flex-shrink-0"
+                    style={{ backgroundColor: player.colour }}
+                  />
+                  <div className="min-w-0">
+                    <div className="font-sans font-semibold text-xs text-ink truncate">
+                      {player.name}
+                    </div>
+                    <div className="font-lcd text-2xl leading-none text-plus">
+                      {formatMoney(player.balance)}
                     </div>
                   </div>
-
-                  <div className="flex items-center gap-1">
-                    <button
-                      onClick={() =>
-                        bankerSetBalance(player.id, Math.max(0, player.balance - 100))
-                      }
-                      className="px-2 py-1.5 rounded-lg bg-red-950/60 hover:bg-red-900 border border-red-800 text-xs font-bold text-red-300 font-mono"
-                    >
-                      -100
-                    </button>
-                    <button
-                      onClick={() =>
-                        bankerSetBalance(player.id, Math.max(0, player.balance - 50))
-                      }
-                      className="px-2 py-1.5 rounded-lg bg-red-950/40 hover:bg-red-900/60 border border-red-800 text-xs font-bold text-red-300 font-mono"
-                    >
-                      -50
-                    </button>
-                    <button
-                      onClick={() => bankerSetBalance(player.id, player.balance + 50)}
-                      className="px-2 py-1.5 rounded-lg bg-teal-950/40 hover:bg-teal-900/60 border border-teal-800 text-xs font-bold text-teal-300 font-mono"
-                    >
-                      +50
-                    </button>
-                    <button
-                      onClick={() => bankerSetBalance(player.id, player.balance + 100)}
-                      className="px-2 py-1.5 rounded-lg bg-teal-950/60 hover:bg-teal-900 border border-teal-800 text-xs font-bold text-teal-300 font-mono"
-                    >
-                      +100
-                    </button>
-                  </div>
                 </div>
-              ))}
-            </div>
-          )}
 
-          {/* TAB 2: JAIL */}
-          {activeTab === 'jail' && (
-            <div className="space-y-3">
-              <div className="text-xs text-slate-400">
-                Toggle Jail status for any player:
-              </div>
-              {players.map((player) => (
-                <div
-                  key={player.id}
-                  className="p-3.5 rounded-xl bg-slate-800/60 border border-slate-700/60 flex items-center justify-between"
-                >
-                  <div className="flex items-center gap-2.5">
-                    <div
-                      className="w-3.5 h-3.5 rounded-full"
-                      style={{ backgroundColor: player.colour }}
-                    />
-                    <div>
-                      <div className="font-bold text-sm text-slate-100">
-                        {player.name}
-                      </div>
-                      <div className="text-xs text-slate-400">
-                        Status:{' '}
-                        <span
-                          className={`font-semibold ${
-                            player.inJail ? 'text-red-400' : 'text-emerald-400'
-                          }`}
-                        >
-                          {player.inJail ? 'In Jail' : 'Free (Normal)'}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <button
-                    onClick={() => bankerToggleJail(player.id)}
-                    className={`px-3 py-2 rounded-xl text-xs font-bold transition-colors ${
-                      player.inJail
-                        ? 'bg-emerald-600 hover:bg-emerald-500 text-white'
-                        : 'bg-red-600 hover:bg-red-500 text-white'
-                    }`}
-                  >
-                    {player.inJail ? 'Release Free' : 'Send to Jail'}
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {/* TAB 3: PROPERTIES */}
-          {activeTab === 'properties' && (
-            <div className="space-y-3">
-              <div className="space-y-1">
-                <label className="text-[11px] font-bold text-slate-400 uppercase">
-                  Select Property (1 to 22)
-                </label>
-                <select
-                  value={selectedPropNum}
-                  onChange={(e) => setSelectedPropNum(Number(e.target.value))}
-                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-100 focus:outline-none focus:border-monopoly-teal"
-                >
-                  {boardData.properties.map((p) => (
-                    <option key={p.number} value={p.number}>
-                      #{p.number} - {p.name} ({p.group.toUpperCase()})
-                    </option>
+                <div className="flex items-center gap-1 flex-shrink-0">
+                  {[-100, -50, 50, 100].map((delta) => (
+                    <button
+                      key={delta}
+                      type="button"
+                      onClick={() => {
+                        sound.keyClick();
+                        haptics.keyClick();
+                        bankerSetBalance(
+                          player.id,
+                          Math.max(0, player.balance + delta)
+                        );
+                      }}
+                      className={`px-2 py-1.5 rounded-lg bg-housing border border-housing-edge font-lcd text-base leading-none ${
+                        delta < 0 ? 'text-minus' : 'text-plus'
+                      }`}
+                    >
+                      {delta > 0 ? `+${delta}` : delta}
+                    </button>
                   ))}
-                </select>
+                </div>
               </div>
+            ))}
+
+          {activeTab === 'jail' &&
+            players.map((player) => (
+              <div
+                key={player.id}
+                className="p-3 rounded-[12px] bg-housing-raised border border-housing-edge flex items-center justify-between"
+              >
+                <div className="flex items-center gap-2">
+                  <span
+                    className="w-3 h-3 rounded-full"
+                    style={{ backgroundColor: player.colour }}
+                  />
+                  <div>
+                    <div className="font-sans font-semibold text-xs text-ink">
+                      {player.name}
+                    </div>
+                    <div
+                      className={`font-display text-[10px] font-bold ${
+                        player.inJail ? 'text-minus' : 'text-plus'
+                      }`}
+                    >
+                      {player.inJail ? 'IN JAIL' : 'FREE'}
+                    </div>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    sound.keyClick();
+                    haptics.keyClick();
+                    bankerToggleJail(player.id);
+                  }}
+                  className="px-3 py-1.5 rounded-lg bg-housing border border-housing-edge font-display text-[11px] font-bold text-ink hover:border-teal-light"
+                >
+                  TOGGLE
+                </button>
+              </div>
+            ))}
+
+          {activeTab === 'properties' && (
+            <div className="space-y-2.5">
+              <select
+                value={selectedPropNum}
+                onChange={(e) => setSelectedPropNum(Number(e.target.value))}
+                className="w-full bg-housing-raised border border-housing-edge rounded-[12px] px-3 py-2.5 font-sans text-xs font-semibold text-ink focus:outline-none focus:border-teal-light"
+              >
+                {boardData.properties.map((p) => (
+                  <option key={p.number} value={p.number}>
+                    #{p.number} — {p.name} ({p.group.toUpperCase()})
+                  </option>
+                ))}
+              </select>
 
               {selectedProp && selectedPropState && (
-                <div className="p-3.5 rounded-xl bg-slate-950 border border-slate-800 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <div className="font-bold text-slate-100">
-                        #{selectedProp.number} {selectedProp.name}
-                      </div>
-                      <div className="text-xs text-slate-400">
-                        Board Price: {CURRENCY_SYMBOL}{selectedProp.price}
-                      </div>
-                    </div>
-                    <div className="text-xs font-mono font-bold px-2 py-1 rounded bg-slate-800 text-teal-400">
-                      Level {selectedPropState.rentLevel}
-                    </div>
+                <div className="p-3 rounded-[14px] bg-housing-raised border border-housing-edge space-y-3">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-sans font-semibold text-ink">
+                      #{selectedProp.number} {selectedProp.name} ({CURRENCY_SYMBOL}{selectedProp.price})
+                    </span>
+                    <span className="font-lcd text-xl leading-none text-teal-light">
+                      LVL {selectedPropState.rentLevel}
+                    </span>
                   </div>
 
-                  {/* Owner Selector */}
-                  <div>
-                    <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1.5">
-                      Assign Owner
-                    </label>
-                    <div className="grid grid-cols-2 gap-1.5">
+                  <div className="grid grid-cols-2 gap-1.5 text-xs">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        bankerSetProperty(
+                          selectedProp.number,
+                          null,
+                          selectedPropState.rentLevel
+                        )
+                      }
+                      className={`p-2 rounded-[10px] border flex items-center justify-between ${
+                        selectedPropState.ownerId === null
+                          ? 'bg-teal text-teal-ink border-teal-light font-bold'
+                          : 'bg-housing border-housing-edge text-text-muted'
+                      }`}
+                    >
+                      <span>Bank (Unowned)</span>
+                      {selectedPropState.ownerId === null && <Check className="w-3.5 h-3.5" />}
+                    </button>
+
+                    {players.map((p) => (
                       <button
+                        key={p.id}
                         type="button"
                         onClick={() =>
                           bankerSetProperty(
                             selectedProp.number,
-                            null,
+                            p.id,
                             selectedPropState.rentLevel
                           )
                         }
-                        className={`p-2 rounded-lg text-xs font-semibold border flex items-center justify-between ${
-                          selectedPropState.ownerId === null
-                            ? 'bg-teal-950 border-monopoly-teal text-teal-200'
-                            : 'bg-slate-800/40 border-slate-700 text-slate-400'
+                        className={`p-2 rounded-[10px] border flex items-center justify-between ${
+                          selectedPropState.ownerId === p.id
+                            ? 'bg-teal text-teal-ink border-teal-light font-bold'
+                            : 'bg-housing border-housing-edge text-ink'
                         }`}
                       >
-                        <span>The Bank (Unowned)</span>
-                        {selectedPropState.ownerId === null && (
-                          <Check className="w-3.5 h-3.5 text-teal-400" />
-                        )}
+                        <span className="truncate">{p.name}</span>
+                        {selectedPropState.ownerId === p.id && <Check className="w-3.5 h-3.5" />}
                       </button>
-
-                      {players.map((p) => (
-                        <button
-                          key={p.id}
-                          type="button"
-                          onClick={() =>
-                            bankerSetProperty(
-                              selectedProp.number,
-                              p.id,
-                              selectedPropState.rentLevel
-                            )
-                          }
-                          className={`p-2 rounded-lg text-xs font-semibold border flex items-center justify-between ${
-                            selectedPropState.ownerId === p.id
-                              ? 'bg-slate-800 border-monopoly-teal text-slate-100'
-                              : 'bg-slate-800/40 border-slate-700 text-slate-400'
-                          }`}
-                        >
-                          <div className="flex items-center gap-1.5 truncate">
-                            <div
-                              className="w-2 h-2 rounded-full flex-shrink-0"
-                              style={{ backgroundColor: p.colour }}
-                            />
-                            <span className="truncate">{p.name}</span>
-                          </div>
-                          {selectedPropState.ownerId === p.id && (
-                            <Check className="w-3.5 h-3.5 text-teal-400 flex-shrink-0" />
-                          )}
-                        </button>
-                      ))}
-                    </div>
+                    ))}
                   </div>
 
-                  {/* Rent Level Selector (1 to 5) */}
-                  <div>
-                    <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1.5">
-                      Rent Level (1–5)
-                    </label>
-                    <div className="grid grid-cols-5 gap-1.5">
-                      {[1, 2, 3, 4, 5].map((lvl) => (
-                        <button
-                          key={lvl}
-                          type="button"
-                          onClick={() =>
-                            bankerSetProperty(
-                              selectedProp.number,
-                              selectedPropState.ownerId,
-                              lvl
-                            )
-                          }
-                          className={`py-2 rounded-lg font-lcd text-sm font-bold border transition-colors ${
-                            selectedPropState.rentLevel === lvl
-                              ? 'bg-monopoly-teal text-slate-950 border-monopoly-teal'
-                              : 'bg-slate-800 border-slate-700 text-slate-300 hover:text-white'
-                          }`}
-                        >
-                          L{lvl}
-                        </button>
-                      ))}
-                    </div>
+                  <div className="grid grid-cols-5 gap-1.5">
+                    {[1, 2, 3, 4, 5].map((lvl) => (
+                      <button
+                        key={lvl}
+                        type="button"
+                        onClick={() =>
+                          bankerSetProperty(
+                            selectedProp.number,
+                            selectedPropState.ownerId,
+                            lvl
+                          )
+                        }
+                        className={`py-2 rounded-[10px] font-lcd text-xl leading-none border ${
+                          selectedPropState.rentLevel === lvl
+                            ? 'bg-gold text-teal-ink border-gold font-bold'
+                            : 'bg-housing border-housing-edge text-text-muted'
+                        }`}
+                      >
+                        L{lvl}
+                      </button>
+                    ))}
                   </div>
                 </div>
               )}
@@ -383,15 +296,7 @@ export const BankerToolsModal: React.FC<BankerToolsModalProps> = ({
           )}
         </div>
 
-        {/* Footer */}
-        <div className="pt-3 border-t border-slate-800">
-          <button
-            onClick={onClose}
-            className="w-full py-2.5 bg-slate-800 hover:bg-slate-700 text-white font-medium rounded-xl transition-colors touch-target"
-          >
-            Done
-          </button>
-        </div>
+        <Key variant="dark" compact label="DONE" onClick={onClose} className="w-full" />
       </div>
     </div>
   );

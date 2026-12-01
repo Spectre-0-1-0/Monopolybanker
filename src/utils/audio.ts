@@ -1,5 +1,5 @@
-// Web Audio API sound synthesizer for Monopoly Ultimate Banking
-// Synthesizes all sounds required by GAME_SPEC.md section 5 without external audio files
+// Web Audio API sound synthesizer for Monopoly Ultimate Banking (Retro Banking Unit)
+// Uses crisp square & triangle waves without external audio files
 
 class SoundEngine {
   private ctx: AudioContext | null = null;
@@ -25,13 +25,12 @@ class SoundEngine {
     this.isMuted = muted;
   }
 
-  // Play a simple tone with envelope
   private playTone(
     freq: number,
     duration: number,
-    type: OscillatorType = 'sine',
+    type: OscillatorType = 'square',
     startDelay: number = 0,
-    volume: number = 0.2
+    volume: number = 0.14
   ) {
     if (this.isMuted) return;
     const ctx = this.getContext();
@@ -45,118 +44,93 @@ class SoundEngine {
     osc.frequency.setValueAtTime(freq, startTime);
 
     gain.gain.setValueAtTime(0.001, startTime);
-    gain.gain.exponentialRampToValueAtTime(volume, startTime + 0.02);
+    gain.gain.exponentialRampToValueAtTime(volume, startTime + 0.008);
     gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
 
     osc.connect(gain);
     gain.connect(ctx.destination);
 
     osc.start(startTime);
-    osc.stop(startTime + duration + 0.05);
+    osc.stop(startTime + duration + 0.02);
   }
 
-  // Subtle tap feedback
+  // Short retro tactile key click on every key press
+  public keyClick() {
+    if (this.isMuted) return;
+    this.playTone(960, 0.028, 'triangle', 0, 0.12);
+  }
+
   public tap() {
-    this.playTone(600, 0.04, 'sine', 0, 0.1);
+    this.keyClick();
   }
 
-  // 1. Game start: chime / pulse - ascending arpeggio
+  // Buzzer on errors (invalid tap / cannot afford)
+  public error() {
+    if (this.isMuted) return;
+    this.playTone(150, 0.12, 'square', 0, 0.14);
+    this.playTone(130, 0.16, 'square', 0.11, 0.14);
+  }
+
+  // 1. Game start: ascending retro chime
   public gameStart() {
     if (this.isMuted) return;
     const notes = [523.25, 659.25, 783.99, 1046.5]; // C5, E5, G5, C6
     notes.forEach((freq, idx) => {
-      this.playTone(freq, 0.25, 'triangle', idx * 0.08, 0.2);
+      this.playTone(freq, 0.18, 'square', idx * 0.075, 0.11);
     });
   }
 
-  // 2. GO: Big +M200 coin chime (double coin ping)
+  // 2. GO: Big +M200 coin chime
   public go() {
     if (this.isMuted) return;
-    this.playTone(987.77, 0.18, 'sine', 0, 0.25); // B5
-    this.playTone(1318.51, 0.35, 'sine', 0.08, 0.3); // E6
+    this.playTone(987.77, 0.11, 'square', 0, 0.13); // B5
+    this.playTone(1318.51, 0.28, 'triangle', 0.08, 0.22); // E6
   }
 
-  // 3. Buy: "Ka-ching" register ring
+  // 3. Buy: Two-tone "ka-ching"
   public buy() {
     if (this.isMuted) return;
-    const ctx = this.getContext();
-    if (!ctx) return;
-
-    // Metallic chime
-    this.playTone(1174.66, 0.15, 'triangle', 0, 0.2);
-    this.playTone(1760.0, 0.35, 'sine', 0.06, 0.25);
-
-    // Filtered noise for cash drawer sound
-    const noiseBuffer = ctx.createBuffer(1, ctx.sampleRate * 0.15, ctx.sampleRate);
-    const output = noiseBuffer.getChannelData(0);
-    for (let i = 0; i < noiseBuffer.length; i++) {
-      output[i] = Math.random() * 2 - 1;
-    }
-    const noise = ctx.createBufferSource();
-    noise.buffer = noiseBuffer;
-    const filter = ctx.createBiquadFilter();
-    filter.type = 'bandpass';
-    filter.frequency.setValueAtTime(3000, ctx.currentTime);
-    const noiseGain = ctx.createGain();
-    noiseGain.gain.setValueAtTime(0.08, ctx.currentTime + 0.05);
-    noiseGain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.2);
-
-    noise.connect(filter);
-    filter.connect(noiseGain);
-    noiseGain.connect(ctx.destination);
-    noise.start(ctx.currentTime + 0.05);
+    this.playTone(1046.5, 0.09, 'square', 0, 0.12); // C6
+    this.playTone(1567.98, 0.26, 'triangle', 0.08, 0.2); // G6
   }
 
-  // 4. Rent: Coin stream (rapid sequence of metallic coin pings)
+  // 4. Rent: Descending coin arpeggio
   public rent() {
     if (this.isMuted) return;
-    const pings = [1046.5, 1174.66, 1318.51, 1567.98, 1760.0];
-    pings.forEach((freq, idx) => {
-      this.playTone(freq, 0.12, 'sine', idx * 0.07, 0.2);
+    const notes = [1318.51, 1046.5, 880.0, 659.25]; // E6 -> C6 -> A5 -> E5
+    notes.forEach((freq, idx) => {
+      this.playTone(freq, 0.11, 'square', idx * 0.065, 0.11);
     });
   }
 
-  // 5. Owner landed: Rising blip (level +1)
+  // 5. Owner landed / Level up: Rising arpeggio
   public ownLanding() {
     if (this.isMuted) return;
-    const ctx = this.getContext();
-    if (!ctx) return;
-    const startTime = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(450, startTime);
-    osc.frequency.exponentialRampToValueAtTime(900, startTime + 0.2);
-
-    gain.gain.setValueAtTime(0.01, startTime);
-    gain.gain.linearRampToValueAtTime(0.25, startTime + 0.04);
-    gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.25);
-
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(startTime);
-    osc.stop(startTime + 0.26);
+    const notes = [523.25, 659.25, 783.99, 1046.5]; // C5 -> E5 -> G5 -> C6
+    notes.forEach((freq, idx) => {
+      this.playTone(freq, 0.11, 'triangle', idx * 0.06, 0.18);
+    });
   }
 
-  // 6. Colour set complete: Fanfare
+  // 6. Colour set complete: Retro fanfare
   public colourSetComplete() {
     if (this.isMuted) return;
     const notes = [
-      { f: 523.25, d: 0.1, t: 0 },
-      { f: 659.25, d: 0.1, t: 0.1 },
-      { f: 783.99, d: 0.1, t: 0.2 },
-      { f: 1046.5, d: 0.4, t: 0.3 },
+      { f: 523.25, d: 0.09, t: 0 },
+      { f: 659.25, d: 0.09, t: 0.09 },
+      { f: 783.99, d: 0.09, t: 0.18 },
+      { f: 1046.5, d: 0.34, t: 0.27 },
     ];
     notes.forEach(({ f, d, t }) => {
-      this.playTone(f, d, 'triangle', t, 0.25);
+      this.playTone(f, d, 'square', t, 0.13);
+      this.playTone(f * 0.5, d, 'triangle', t, 0.14);
     });
   }
 
   // 7. Auction tick & gavel
   public auctionTick() {
     if (this.isMuted) return;
-    this.playTone(800, 0.03, 'sine', 0, 0.15);
+    this.playTone(880, 0.03, 'square', 0, 0.1);
   }
 
   public auctionGavel() {
@@ -168,40 +142,38 @@ class SoundEngine {
     const gain = ctx.createGain();
 
     osc.type = 'triangle';
-    osc.frequency.setValueAtTime(200, t);
-    osc.frequency.exponentialRampToValueAtTime(60, t + 0.25);
+    osc.frequency.setValueAtTime(220, t);
+    osc.frequency.exponentialRampToValueAtTime(65, t + 0.22);
 
-    gain.gain.setValueAtTime(0.4, t);
-    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+    gain.gain.setValueAtTime(0.32, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
 
     osc.connect(gain);
     gain.connect(ctx.destination);
     osc.start(t);
-    osc.stop(t + 0.3);
+    osc.stop(t + 0.26);
   }
 
   // 8. Event card: Card flip, rise or fall tones
   public eventCard(isPositive: boolean = true) {
     if (this.isMuted) return;
-    // Flip whoosh
-    this.playTone(300, 0.06, 'sine', 0, 0.1);
-    // Result tone
+    this.playTone(340, 0.05, 'triangle', 0, 0.14);
     if (isPositive) {
-      this.playTone(700, 0.15, 'triangle', 0.08, 0.2);
-      this.playTone(950, 0.25, 'sine', 0.18, 0.25);
+      this.playTone(740, 0.12, 'triangle', 0.06, 0.16);
+      this.playTone(987.77, 0.22, 'square', 0.15, 0.11);
     } else {
-      this.playTone(600, 0.15, 'triangle', 0.08, 0.2);
-      this.playTone(400, 0.25, 'sawtooth', 0.18, 0.15);
+      this.playTone(587.33, 0.12, 'triangle', 0.06, 0.16);
+      this.playTone(392.0, 0.22, 'square', 0.15, 0.11);
     }
   }
 
-  // 9. Rain and Storm: Thunder (low frequency rumble)
+  // 9. Rain and Storm: Thunder
   public rainAndStorm() {
     if (this.isMuted) return;
     const ctx = this.getContext();
     if (!ctx) return;
 
-    const buffer = ctx.createBuffer(1, ctx.sampleRate * 0.8, ctx.sampleRate);
+    const buffer = ctx.createBuffer(1, ctx.sampleRate * 0.7, ctx.sampleRate);
     const data = buffer.getChannelData(0);
     for (let i = 0; i < buffer.length; i++) {
       data[i] = Math.random() * 2 - 1;
@@ -210,12 +182,12 @@ class SoundEngine {
     noise.buffer = buffer;
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(180, ctx.currentTime);
-    filter.frequency.exponentialRampToValueAtTime(60, ctx.currentTime + 0.7);
+    filter.frequency.setValueAtTime(190, ctx.currentTime);
+    filter.frequency.exponentialRampToValueAtTime(60, ctx.currentTime + 0.65);
 
     const gain = ctx.createGain();
-    gain.gain.setValueAtTime(0.4, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.8);
+    gain.gain.setValueAtTime(0.32, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.7);
 
     noise.connect(filter);
     filter.connect(gain);
@@ -223,7 +195,7 @@ class SoundEngine {
     noise.start();
   }
 
-  // 10. Swap: Whoosh
+  // 10. Swap: Retro triangle whoosh
   public swap() {
     if (this.isMuted) return;
     const ctx = this.getContext();
@@ -232,50 +204,50 @@ class SoundEngine {
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
 
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(250, t);
-    osc.frequency.exponentialRampToValueAtTime(700, t + 0.15);
-    osc.frequency.exponentialRampToValueAtTime(200, t + 0.3);
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(280, t);
+    osc.frequency.exponentialRampToValueAtTime(760, t + 0.14);
+    osc.frequency.exponentialRampToValueAtTime(240, t + 0.28);
 
     gain.gain.setValueAtTime(0.01, t);
-    gain.gain.linearRampToValueAtTime(0.2, t + 0.15);
-    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+    gain.gain.linearRampToValueAtTime(0.22, t + 0.14);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.32);
 
     osc.connect(gain);
     gain.connect(ctx.destination);
     osc.start(t);
-    osc.stop(t + 0.36);
+    osc.stop(t + 0.34);
   }
 
   // 11. Location: Map pin drop
   public location() {
     if (this.isMuted) return;
-    this.playTone(1400, 0.08, 'sine', 0, 0.25);
-    this.playTone(900, 0.12, 'triangle', 0.09, 0.15);
+    this.playTone(1318.5, 0.06, 'triangle', 0, 0.18);
+    this.playTone(880, 0.1, 'square', 0.07, 0.11);
   }
 
   // 12. Jail in: Heavy bars clang
   public jailIn() {
     if (this.isMuted) return;
-    this.playTone(180, 0.35, 'sawtooth', 0, 0.3);
-    this.playTone(120, 0.45, 'square', 0.05, 0.25);
+    this.playTone(185, 0.26, 'square', 0, 0.16);
+    this.playTone(125, 0.38, 'square', 0.05, 0.16);
   }
 
   // 13. Jail out: Unlock click
   public jailOut() {
     if (this.isMuted) return;
-    this.playTone(800, 0.04, 'sine', 0, 0.2);
-    this.playTone(1200, 0.08, 'triangle', 0.06, 0.25);
+    this.playTone(820, 0.04, 'triangle', 0, 0.18);
+    this.playTone(1240, 0.09, 'square', 0.06, 0.12);
   }
 
   // 14. Debt: Warning buzz
   public debt() {
     if (this.isMuted) return;
-    this.playTone(220, 0.15, 'sawtooth', 0, 0.25);
-    this.playTone(205, 0.2, 'sawtooth', 0.15, 0.25);
+    this.playTone(190, 0.14, 'square', 0, 0.15);
+    this.playTone(170, 0.2, 'square', 0.15, 0.15);
   }
 
-  // 15. Bankrupt: Low falling gloomy tone
+  // 15. Bankrupt: Low falling tone
   public bankrupt() {
     if (this.isMuted) return;
     const ctx = this.getContext();
@@ -284,32 +256,33 @@ class SoundEngine {
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
 
-    osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(300, t);
-    osc.frequency.exponentialRampToValueAtTime(70, t + 0.6);
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(280, t);
+    osc.frequency.exponentialRampToValueAtTime(75, t + 0.55);
 
-    gain.gain.setValueAtTime(0.3, t);
-    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.65);
+    gain.gain.setValueAtTime(0.16, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.6);
 
     osc.connect(gain);
     gain.connect(ctx.destination);
     osc.start(t);
-    osc.stop(t + 0.66);
+    osc.stop(t + 0.62);
   }
 
   // 16. Winner: Victory fanfare
   public winner() {
     if (this.isMuted) return;
     const notes = [
-      { f: 523.25, d: 0.12, t: 0 },
-      { f: 659.25, d: 0.12, t: 0.12 },
-      { f: 783.99, d: 0.12, t: 0.24 },
-      { f: 1046.5, d: 0.2, t: 0.36 },
-      { f: 880.0, d: 0.15, t: 0.56 },
-      { f: 1046.5, d: 0.6, t: 0.71 },
+      { f: 523.25, d: 0.11, t: 0 },
+      { f: 659.25, d: 0.11, t: 0.11 },
+      { f: 783.99, d: 0.11, t: 0.22 },
+      { f: 1046.5, d: 0.18, t: 0.33 },
+      { f: 880.0, d: 0.14, t: 0.52 },
+      { f: 1046.5, d: 0.5, t: 0.66 },
     ];
     notes.forEach(({ f, d, t }) => {
-      this.playTone(f, d, 'triangle', t, 0.25);
+      this.playTone(f, d, 'square', t, 0.13);
+      this.playTone(f * 0.5, d, 'triangle', t, 0.15);
     });
   }
 
@@ -322,25 +295,25 @@ class SoundEngine {
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
 
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(800, t);
-    osc.frequency.exponentialRampToValueAtTime(250, t + 0.2);
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(840, t);
+    osc.frequency.exponentialRampToValueAtTime(260, t + 0.18);
 
     gain.gain.setValueAtTime(0.01, t);
-    gain.gain.linearRampToValueAtTime(0.2, t + 0.05);
-    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+    gain.gain.linearRampToValueAtTime(0.22, t + 0.04);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
 
     osc.connect(gain);
     gain.connect(ctx.destination);
     osc.start(t);
-    osc.stop(t + 0.26);
+    osc.stop(t + 0.24);
   }
 
   // Pay/Collect generic money transfer chime
   public payCollect() {
     if (this.isMuted) return;
-    this.playTone(880, 0.12, 'sine', 0, 0.2);
-    this.playTone(1174.66, 0.2, 'sine', 0.07, 0.25);
+    this.playTone(880, 0.1, 'triangle', 0, 0.18);
+    this.playTone(1174.66, 0.18, 'square', 0.07, 0.12);
   }
 }
 

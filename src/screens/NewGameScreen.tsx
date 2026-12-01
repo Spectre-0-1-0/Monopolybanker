@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowLeft, UserPlus, Trash2, Check, Sparkles } from 'lucide-react';
+import { Trash2, Check, UserPlus } from 'lucide-react';
 import { useGameStore } from '../store/gameStore';
 import {
   MIN_PLAYERS,
@@ -8,6 +8,11 @@ import {
   CURRENCY_SYMBOL,
   TOKEN_COLOUR_OPTIONS,
 } from '../data/boardData';
+import { DeviceShell } from '../components/ui/DeviceShell';
+import { LcdPanel } from '../components/ui/LcdPanel';
+import { Key } from '../components/ui/Key';
+import { sound } from '../utils/audio';
+import { haptics } from '../utils/haptics';
 
 interface NewGameScreenProps {
   onBack: () => void;
@@ -31,13 +36,13 @@ export const NewGameScreen: React.FC<NewGameScreenProps> = ({
     { name: DEFAULT_NAMES[0], colour: TOKEN_COLOUR_OPTIONS[0].hex },
     { name: DEFAULT_NAMES[1], colour: TOKEN_COLOUR_OPTIONS[1].hex },
   ]);
-
   const [nameErrors, setNameErrors] = useState<string[]>([]);
 
   const handleAddPlayer = () => {
     if (players.length >= MAX_PLAYERS) return;
+    sound.keyClick();
+    haptics.keyClick();
     const nextIdx = players.length;
-    // pick next unused color if possible
     const usedColours = new Set(players.map((p) => p.colour));
     const nextColour =
       TOKEN_COLOUR_OPTIONS.find((c) => !usedColours.has(c.hex))?.hex ||
@@ -54,6 +59,8 @@ export const NewGameScreen: React.FC<NewGameScreenProps> = ({
 
   const handleRemovePlayer = (index: number) => {
     if (players.length <= MIN_PLAYERS) return;
+    sound.keyClick();
+    haptics.keyClick();
     setPlayers(players.filter((_, idx) => idx !== index));
   };
 
@@ -64,112 +71,72 @@ export const NewGameScreen: React.FC<NewGameScreenProps> = ({
   };
 
   const handleColourChange = (index: number, newColour: string) => {
+    sound.keyClick();
+    haptics.keyClick();
     const updated = [...players];
     updated[index] = { ...updated[index], colour: newColour };
     setPlayers(updated);
   };
 
   const handleStart = () => {
-    // Validate names
     const errors: string[] = [];
     players.forEach((p, i) => {
       if (!p.name.trim()) {
-        errors[i] = 'Name is required';
+        errors[i] = 'Name required';
       }
     });
 
     if (errors.some(Boolean)) {
+      sound.error();
       setNameErrors(errors);
       return;
     }
 
-    try {
-      startNewGame(players);
-      onGameStarted();
-    } catch (e) {
-      console.error('Error starting game:', e);
-    }
+    startNewGame(players);
+    onGameStarted();
   };
 
   return (
-    <div className="flex flex-col min-h-screen bg-slate-925 text-slate-100 w-full max-w-[390px] mx-auto px-3.5 sm:px-4 py-4 safe-top safe-bottom overflow-x-hidden">
-      {/* Top Header */}
-      <div className="flex items-center justify-between pb-4 border-b border-slate-800">
-        <button
-          onClick={onBack}
-          className="p-2 text-slate-400 hover:text-white rounded-xl bg-slate-900 border border-slate-800 touch-target flex items-center justify-center transition-colors"
-          aria-label="Back to Home"
-        >
-          <ArrowLeft className="w-5 h-5" />
-        </button>
+    <DeviceShell contextLabel="PLAYER SETUP">
+      <div className="flex flex-col flex-1 gap-3 min-h-0">
+        <LcdPanel
+          compact
+          topLine={`NEW GAME · ${players.length} OF ${MAX_PLAYERS} PLAYERS`}
+          mainValue={`${CURRENCY_SYMBOL}${STARTING_BALANCE.toLocaleString('en-US')}`}
+          statusLine="STARTING CREDIT PER PLAYER"
+        />
 
-        <div className="text-center">
-          <h2 className="text-lg font-bold font-display uppercase tracking-wider text-slate-100">
-            Player Setup
-          </h2>
-          <div className="text-xs text-monopoly-teal-light font-mono">
-            {players.length} of {MAX_PLAYERS} Players
-          </div>
-        </div>
-
-        <div className="w-10" />
-      </div>
-
-      {/* Starting Balance Reminder Banner */}
-      <div className="mt-4 p-3.5 rounded-2xl bg-slate-900/80 border border-slate-800 flex items-center justify-between">
-        <div className="flex items-center gap-2.5">
-          <div className="w-2.5 h-2.5 rounded-full bg-monopoly-gold shadow-gold-glow" />
-          <span className="text-xs text-slate-300 font-medium">
-            Starting Bank Balance:
-          </span>
-        </div>
-        <div className="font-lcd text-base font-bold text-teal-400 bg-slate-950 px-3 py-1 rounded-lg border border-teal-500/30">
-          {CURRENCY_SYMBOL}{STARTING_BALANCE}
-        </div>
-      </div>
-
-      {/* Players List */}
-      <div className="flex-1 overflow-y-auto py-4 space-y-4">
-        {players.map((player, idx) => (
-          <div
-            key={idx}
-            className="p-4 rounded-2xl bg-slate-900 border border-slate-800/80 shadow-md transition-all relative overflow-hidden"
-          >
-            {/* Top Player Colour Bar */}
+        {/* Scrollable Player Draft Cards */}
+        <div className="flex-1 overflow-y-auto space-y-2.5 pr-0.5 min-h-0">
+          {players.map((player, idx) => (
             <div
-              className="absolute top-0 left-0 right-0 h-1.5"
-              style={{ backgroundColor: player.colour }}
-            />
-
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-2">
-                <div
-                  className="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold text-white shadow-sm"
-                  style={{ backgroundColor: player.colour }}
-                >
-                  P{idx + 1}
+              key={idx}
+              className="p-3 rounded-[14px] bg-housing-raised border-2 border-housing-edge space-y-2"
+              style={{ borderTopColor: player.colour, borderTopWidth: '4px' }}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span
+                    className="w-3 h-3 rounded-full flex-shrink-0"
+                    style={{ backgroundColor: player.colour }}
+                  />
+                  <span className="font-display text-[11px] font-bold text-text-muted tracking-wider">
+                    PLAYER {idx + 1}
+                  </span>
                 </div>
-                <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
-                  Player {idx + 1}
-                </span>
+
+                {players.length > MIN_PLAYERS && (
+                  <button
+                    type="button"
+                    onClick={() => handleRemovePlayer(idx)}
+                    className="p-1 text-text-muted hover:text-minus rounded transition-colors"
+                    aria-label={`Remove Player ${idx + 1}`}
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                )}
               </div>
 
-              {players.length > MIN_PLAYERS && (
-                <button
-                  onClick={() => handleRemovePlayer(idx)}
-                  className="p-1.5 text-slate-500 hover:text-red-400 rounded-lg hover:bg-red-500/10 transition-colors"
-                  aria-label={`Remove Player ${idx + 1}`}
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
-              )}
-            </div>
-
-            {/* Name Input */}
-            <div className="mb-3">
-              <label className="block text-[11px] font-semibold text-slate-400 mb-1 uppercase tracking-wide">
-                Player Name
-              </label>
               <input
                 type="text"
                 value={player.name}
@@ -183,21 +150,15 @@ export const NewGameScreen: React.FC<NewGameScreenProps> = ({
                   }
                 }}
                 placeholder={`Player ${idx + 1}`}
-                className="w-full bg-slate-950 border border-slate-700 focus:border-monopoly-teal rounded-xl px-3.5 py-2.5 text-sm font-semibold text-slate-100 placeholder-slate-600 focus:outline-none focus:ring-1 focus:ring-monopoly-teal"
+                className="w-full bg-housing border border-housing-edge focus:border-teal-light rounded-lg px-3 py-2 font-sans text-sm font-semibold text-ink placeholder-text-muted focus:outline-none"
               />
               {nameErrors[idx] && (
-                <span className="text-[11px] text-red-400 mt-1 block">
+                <div className="text-[11px] text-minus font-sans">
                   {nameErrors[idx]}
-                </span>
+                </div>
               )}
-            </div>
 
-            {/* Token Colour Chooser */}
-            <div>
-              <label className="block text-[11px] font-semibold text-slate-400 mb-2 uppercase tracking-wide">
-                Token Colour
-              </label>
-              <div className="flex flex-wrap gap-2.5">
+              <div className="flex flex-wrap gap-2 pt-0.5">
                 {TOKEN_COLOUR_OPTIONS.map((c) => {
                   const isSelected = player.colour === c.hex;
                   return (
@@ -205,48 +166,48 @@ export const NewGameScreen: React.FC<NewGameScreenProps> = ({
                       key={c.hex}
                       type="button"
                       onClick={() => handleColourChange(idx, c.hex)}
-                      className={`w-9 h-9 rounded-xl flex items-center justify-center transition-all ${
+                      className={`w-8 h-8 rounded-lg flex items-center justify-center transition-transform ${
                         isSelected
-                          ? 'ring-2 ring-white scale-110 shadow-lg'
+                          ? 'ring-2 ring-white scale-105'
                           : 'opacity-70 hover:opacity-100'
                       }`}
                       style={{ backgroundColor: c.hex }}
                       title={c.name}
                     >
-                      {isSelected && <Check className="w-4 h-4 text-white stroke-[3]" />}
+                      {isSelected && (
+                        <Check className="w-4 h-4 text-white stroke-[3]" />
+                      )}
                     </button>
                   );
                 })}
               </div>
             </div>
-          </div>
-        ))}
+          ))}
 
-        {/* Add Player Button */}
-        {players.length < MAX_PLAYERS && (
-          <button
-            onClick={handleAddPlayer}
-            className="w-full border-2 border-dashed border-slate-700 hover:border-monopoly-teal rounded-2xl py-3.5 px-4 text-slate-400 hover:text-monopoly-teal-light flex items-center justify-center gap-2 font-semibold text-sm transition-colors touch-target"
-          >
-            <UserPlus className="w-5 h-5" />
-            <span>Add Player ({players.length}/{MAX_PLAYERS})</span>
-          </button>
-        )}
-      </div>
+          {players.length < MAX_PLAYERS && (
+            <button
+              type="button"
+              onClick={handleAddPlayer}
+              className="w-full py-3 rounded-[14px] border-2 border-dashed border-housing-edge hover:border-teal-light text-text-muted hover:text-teal-light font-display text-xs font-bold flex items-center justify-center gap-2 transition-colors"
+            >
+              <UserPlus className="w-4 h-4" />
+              <span>ADD PLAYER ({players.length}/{MAX_PLAYERS})</span>
+            </button>
+          )}
+        </div>
 
-      {/* Start Button */}
-      <div className="pt-3 border-t border-slate-800">
-        <button
-          onClick={handleStart}
-          className="w-full flex items-center justify-center gap-3 bg-gradient-to-r from-monopoly-gold to-yellow-500 hover:from-yellow-400 hover:to-yellow-500 text-slate-950 font-bold text-lg rounded-2xl py-4 px-6 shadow-xl shadow-yellow-950/40 border border-yellow-300/40 transition-all touch-target active:scale-[0.98]"
-        >
-          <Sparkles className="w-5 h-5 text-slate-950" />
-          <span>START BANKING UNIT</span>
-        </button>
-        <p className="text-[11px] text-center text-slate-500 mt-2">
-          Credits {CURRENCY_SYMBOL}{STARTING_BALANCE} to each player & prepares board
-        </p>
+        {/* Bottom Keys */}
+        <div className="grid grid-cols-3 gap-2 pt-1">
+          <Key variant="dark" label="BACK" onClick={onBack} />
+          <Key
+            variant="event"
+            label="START UNIT"
+            caption={`+${CURRENCY_SYMBOL}${STARTING_BALANCE} each`}
+            onClick={handleStart}
+            className="col-span-2"
+          />
+        </div>
       </div>
-    </div>
+    </DeviceShell>
   );
 };

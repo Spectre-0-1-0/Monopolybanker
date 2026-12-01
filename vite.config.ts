@@ -11,9 +11,9 @@ export default defineConfig({
       manifest: {
         name: 'Monopoly Ultimate Banking',
         short_name: 'Ultimate Bank',
-        description: 'Electronic banking unit replacement for Monopoly Ultimate Banking India edition',
-        theme_color: '#0f172a',
-        background_color: '#0b1120',
+        description: 'Retro Electronic Banking Unit replacement for Monopoly Ultimate Banking India edition',
+        theme_color: '#121417',
+        background_color: '#121417',
         display: 'standalone',
         orientation: 'portrait',
         start_url: '/',

@@ -32,11 +32,29 @@ export function getColourGroupById(id: string): ColourGroup | undefined {
   return colourGroupsMap.get(id);
 }
 
-export function formatMoney(amount: number): string {
-  if (amount < 0) {
-    return `-${CURRENCY_SYMBOL}${Math.abs(amount)}`;
+export function getGroupTextColor(groupId: string): string {
+  // White on brown, pink, red, darkblue; near-black on lightblue, orange, yellow, green
+  switch (groupId) {
+    case 'brown':
+    case 'pink':
+    case 'red':
+    case 'darkblue':
+      return '#FFFFFF';
+    case 'lightblue':
+    case 'orange':
+    case 'yellow':
+    case 'green':
+    default:
+      return '#1C2617';
   }
-  return `${CURRENCY_SYMBOL}${amount}`;
+}
+
+export function formatMoney(amount: number): string {
+  const absFormatted = Math.abs(amount).toLocaleString('en-US');
+  if (amount < 0) {
+    return `-${CURRENCY_SYMBOL}${absFormatted}`;
+  }
+  return `${CURRENCY_SYMBOL}${absFormatted}`;
 }
 
 // Preset token colours based on board theme & physical token pieces

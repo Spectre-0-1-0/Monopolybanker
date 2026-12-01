@@ -40,6 +40,7 @@ export type Transaction = {
 export type GameSnapshot = {
   status: 'setup' | 'playing' | 'finished';
   players: Player[];
+  activePlayerId: string;
   properties: PropertyState[];
   completedSets: string[];
   rentCapRemaining: number;
@@ -97,9 +98,31 @@ export type GameSettings = {
   haptics: boolean;
 };
 
+export type ActionResult = {
+  id: string;
+  kind: 'buy' | 'rent' | 'levelUp';
+  propertyNumber: number;
+  amount: number;
+  oldLevel: number;
+  newLevel: number;
+  payerId?: string;
+  ownerId: string;
+  rainCapped?: boolean;
+  houseReminderText: string;
+  deferredEffect?: Omit<Effect, 'id'> | null;
+};
+
+export type ToastMessage = {
+  id: string;
+  text: string;
+  canUndo?: boolean;
+  tone?: 'normal' | 'error';
+};
+
 export type GameState = {
   status: 'setup' | 'playing' | 'finished';
   players: Player[];
+  activePlayerId: string;
   properties: PropertyState[];
   completedSets: string[]; // colour group ids that already got the set bonus
   rentCapRemaining: number; // from Rain and Storm
@@ -109,6 +132,8 @@ export type GameState = {
   settings: GameSettings;
   houseReminder?: string | null;
   activeDebt?: ActiveDebt | null;
+  activeResult?: ActionResult | null;
+  toast?: ToastMessage | null;
   result?: FinalResult;
 };
 
@@ -157,10 +182,20 @@ export type EventEffect =
   | { type: 'swapProperties' }
   | { type: 'allToFreeParking' };
 
+export type EventIconGroupId = 'up' | 'down' | 'house' | 'money' | 'other';
+
+export type EventIconGroup = {
+  id: EventIconGroupId;
+  symbol: string;
+  label: string;
+  tone: 'plus' | 'minus' | 'teal' | 'gold' | 'muted';
+};
+
 export type EventCard = {
   id: string;
   title: string;
   text: string;
+  iconGroup: EventIconGroupId;
   effect: EventEffect;
 };
 
@@ -177,5 +212,6 @@ export type BoardData = {
   spaces: BoardSpace[];
   colourGroups: ColourGroup[];
   properties: PropertyData[];
+  eventIconGroups: EventIconGroup[];
   eventCards: EventCard[];
 };

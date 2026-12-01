@@ -311,5 +311,147 @@ export function calculateRankings(
   return rankingsData;
 }
 
+export interface PropertyPadState {
+  buffer: string;
+  selectedNumber: number | null;
+}
+
+/**
+ * Property number pad input rule:
+ * - Typing appends a digit.
+ * - "0" alone is ignored.
+ * - If result would be > 2 digits or > 22, start over with the new digit.
+ */
+export function applyPropertyDigit(
+  currentBuffer: string,
+  digit: string
+): PropertyPadState {
+  if (currentBuffer === '' && digit === '0') {
+    return { buffer: '', selectedNumber: null };
+  }
+
+  const candidate = currentBuffer + digit;
+  const candidateNum = parseInt(candidate, 10);
+
+  if (candidate.length > 2 || candidateNum > 22) {
+    if (digit === '0') {
+      return { buffer: '', selectedNumber: null };
+    }
+    return { buffer: digit, selectedNumber: parseInt(digit, 10) };
+  }
+
+  return { buffer: candidate, selectedNumber: candidateNum };
+}
+
+export type PropertyActionKind =
+  | 'none'
+  | 'buy'
+  | 'levelUp'
+  | 'maxLevel'
+  | 'payRent'
+  | 'ownerInJail'
+  | 'nothingHappens';
+
+export interface PropertyActionDecision {
+  kind: PropertyActionKind;
+  primaryLabel: string;
+  primaryDisabled: boolean;
+  secondaryLabel: string;
+  rentAmount: number;
+}
+
+/**
+ * Resolves the exact primary and secondary action bar buttons per Section 4.
+ */
+export function resolvePropertyAction(params: {
+  propData?: PropertyData;
+  propState?: PropertyState;
+  activePlayer?: Player;
+  owner?: Player;
+  mode: 'normal' | 'location' | 'eventMove';
+  rentCapRemaining: number;
+  currencySymbol?: string;
+}): PropertyActionDecision {
+  const {
+    propData,
+    propState,
+    activePlayer,
+    owner,
+    mode,
+    rentCapRemaining,
+    currencySymbol = 'M',
+  } = params;
+
+  if (!propData || !propState) {
+    return {
+      kind: 'none',
+      primaryLabel: 'PICK A PROPERTY',
+      primaryDisabled: true,
+      secondaryLabel: 'BACK',
+      rentAmount: 0,
+    };
+  }
+
+  if (!owner) {
+    return {
+      kind: 'buy',
+      primaryLabel: `BUY FOR ${currencySymbol}${propData.price}`,
+      primaryDisabled: false,
+      secondaryLabel: 'AUCTION',
+      rentAmount: 0,
+    };
+  }
+
+  if (activePlayer && owner.id === activePlayer.id) {
+    if (propState.rentLevel >= 5) {
+      return {
+        kind: 'maxLevel',
+        primaryLabel: 'AT MAX LEVEL',
+        primaryDisabled: true,
+        secondaryLabel: 'CANCEL',
+        rentAmount: 0,
+      };
+    }
+    return {
+      kind: 'levelUp',
+      primaryLabel: `LEVEL UP ${propState.rentLevel} ▸ ${propState.rentLevel + 1}`,
+      primaryDisabled: false,
+      secondaryLabel: 'CANCEL',
+      rentAmount: 0,
+    };
+  }
+
+  if (mode === 'location' || mode === 'eventMove') {
+    return {
+      kind: 'nothingHappens',
+      primaryLabel: 'NOTHING HAPPENS',
+      primaryDisabled: false,
+      secondaryLabel: 'BACK',
+      rentAmount: 0,
+    };
+  }
+
+  if (owner.inJail) {
+    return {
+      kind: 'ownerInJail',
+      primaryLabel: 'NO RENT',
+      primaryDisabled: true,
+      secondaryLabel: 'BACK',
+      rentAmount: 0,
+    };
+  }
+
+  const rentAmount = calculateRent(propData, propState.rentLevel, rentCapRemaining);
+  return {
+    kind: 'payRent',
+    primaryLabel: `PAY ${currencySymbol}${rentAmount} TO ${owner.name}`,
+    primaryDisabled: false,
+    secondaryLabel: 'JUST LOOKING',
+    rentAmount,
+  };
+}
+
+
+
 
 

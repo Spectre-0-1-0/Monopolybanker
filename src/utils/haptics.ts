@@ -19,8 +19,12 @@ class HapticsEngine {
     }
   }
 
+  public keyClick() {
+    this.vibrate(10);
+  }
+
   public tap() {
-    this.vibrate(25);
+    this.vibrate(10);
   }
 
   public pulse() {
